@@ -1,0 +1,1962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Learn.All — Learn it here | Kenyan KICD CBC Learning Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+    body { font-family: "Plus Jakarta Sans", sans-serif; }
+    .tab-active { background-color: #059669; color: #ffffff; }
+    .glass { background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(12px); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
+
+  <!-- MANDATORY LOGIN & REGISTRATION GATE (Blocks main app until completed) -->
+  <div id="mandatoryAuthGate" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-5 my-auto">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center text-white font-extrabold text-lg shadow-sm">LA</div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-xl tracking-tight text-slate-900">Learn.All</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">CBC Kenya</span>
+            </div>
+            <p class="text-xs font-semibold text-emerald-700">Learn it here • By Elvis Matika</p>
+          </div>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">Required Sign-In</span>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-1">
+        <h2 class="text-lg font-extrabold text-slate-900">Welcome to Learn.All — Sign In or Register</h2>
+        <p class="text-xs text-slate-700 leading-relaxed">Complete your learner or educator profile below to enter the main KICD CBC classroom, free national exams, live timetable, and literature library.</p>
+      </div>
+
+      <div class="flex gap-2 p-1 rounded-xl bg-slate-100">
+        <button type="button" id="authLoginTab" onclick="setAuthMode('login')" class="flex-1 py-2 rounded-lg text-xs font-extrabold bg-white shadow text-emerald-700">Sign In</button>
+        <button type="button" id="authSignupTab" onclick="setAuthMode('signup')" class="flex-1 py-2 rounded-lg text-xs font-extrabold text-slate-600">Create Account</button>
+      </div>
+      <form id="mandatoryAuthForm" onsubmit="handleMandatoryAuth(event)" class="space-y-3.5">
+        <div id="signupNameWrap" class="hidden">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Full Name <span class="text-rose-600">*</span></label>
+          <input id="gateName" type="text" autocomplete="name" placeholder="e.g. Amina Wanjiku" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Email Address <span class="text-rose-600">*</span></label>
+          <input id="gateEmail" type="email" autocomplete="email" required placeholder="e.g. amina@student.ke" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Password <span class="text-rose-600">*</span></label>
+          <input id="gatePasscode" type="password" minlength="8" autocomplete="current-password" required placeholder="At least 8 characters" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-emerald-600" />
+        </div>
+        <p id="gateError" class="hidden text-xs font-bold text-rose-600" role="alert"></p>
+        <button id="authSubmitButton" type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition shadow-md">Sign In to Learn.All</button>
+        <p class="text-[11px] text-slate-500 text-center">New accounts start with learner access. Teacher access requires approval by the Learn.All administrator.</p>
+      </form>
+
+      <div class="text-[11px] text-slate-500 text-center">
+        Vast majority of KICD CBC notes, timetable classes, and full Section A & B national exams are <strong>100% Free</strong>.
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION SHELL (Hidden/Locked until user logs in) -->
+  <div id="mainAppShell" class="hidden flex-1 flex flex-col">
+    <header class="sticky top-0 z-40 glass border-b border-slate-200 shadow-xs">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+        <!-- App Logo: 5 taps reveals hidden Admin Studio -->
+        <div id="brandLogoTrigger" onclick="handleLogoTap()" role="button" tabindex="0" aria-label="Learn.All Logo" class="flex items-center gap-3 cursor-pointer select-none">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center text-white font-extrabold text-lg shadow-sm">LA</div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-xl tracking-tight text-slate-900">Learn.All</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">CBC Kenya</span>
+            </div>
+            <p class="text-xs font-semibold text-emerald-700 -mt-0.5">Learn it here • By Elvis Matika</p>
+          </div>
+        </div>
+
+        <nav class="hidden lg:flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+          <button data-nav="curriculum" onclick="switchSection('curriculum')" class="nav-btn tab-active px-3 py-1.5 rounded-lg text-xs font-bold transition">Curriculum & Notes</button>
+          <button data-nav="timetable" onclick="switchSection('timetable')" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition">KICD Timetable & Board</button>
+          <button data-nav="chemlab" onclick="switchSection('chemlab')" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition">Chemistry Lab</button>
+          <button data-nav="assessments" onclick="switchSection('assessments')" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition">National Exams (Free)</button>
+          <button data-nav="media" onclick="switchSection('media')" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition">Media Hub</button>
+          <button data-nav="library" onclick="switchSection('library')" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition">Library</button>
+          <button data-nav="account" onclick="switchSection('account')" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition">Profile & Bespoke Add-Ons</button>
+          <button data-nav="contact" onclick="switchSection('contact')" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition">Contact</button>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <span id="headerUserBadge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800">Learner</span>
+          <button onclick="logoutUser()" title="Sign Out" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Sign Out</button>
+          <button onclick="toggleChat()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition shadow-sm"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-400"></i><span>AI Tutor</span></button>
+        </div>
+      </div>
+
+      <!-- Mobile Horizontal Navigation -->
+      <div class="lg:hidden flex overflow-x-auto gap-1.5 px-4 py-2 border-t border-slate-100 bg-white">
+        <button data-nav="curriculum" onclick="switchSection('curriculum')" class="nav-btn tab-active shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold">KICD Notes</button>
+        <button data-nav="timetable" onclick="switchSection('timetable')" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 bg-slate-100">Timetable & Board</button>
+        <button data-nav="chemlab" onclick="switchSection('chemlab')" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 bg-slate-100">Chemistry Lab</button>
+        <button data-nav="assessments" onclick="switchSection('assessments')" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 bg-slate-100">National Exams</button>
+        <button data-nav="media" onclick="switchSection('media')" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 bg-slate-100">Media Hub</button>
+        <button data-nav="library" onclick="switchSection('library')" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 bg-slate-100">Library</button>
+        <button data-nav="account" onclick="switchSection('account')" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 bg-slate-100">Bespoke KSh 150</button>
+        <button data-nav="contact" onclick="switchSection('contact')" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 bg-slate-100">Contact</button>
+      </div>
+    </header>
+
+    <!-- HERO BANNER -->
+    <section class="bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 text-white py-10 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-7xl mx-auto flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+        <div class="max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-semibold mb-3">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>Learn.All • Learn it here • Founded by Elvis Matika</span>
+          </div>
+          <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">Kenya's Complete CBC Learning & Exam Hub — <span class="text-emerald-400">Learn it here.</span></h1>
+          <p class="text-slate-300 text-sm sm:text-base mt-3 leading-relaxed">Free comprehensive KICD Junior (Grades 7–9) & Senior School pathway study notes, full Section A & B national exams with marking schemes, live KICD timetable & interactive whiteboard, Media Hub, and optional <strong>KSh 150</strong> bespoke live 1-on-1 lesson bookings.</p>
+          <div class="flex flex-wrap gap-3 mt-5">
+            <button onclick="switchSection('curriculum')" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm transition">Explore Free KICD Notes</button>
+            <button onclick="switchSection('assessments')" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm border border-white/15 transition">Free Full National Exams</button>
+            <button onclick="switchSection('timetable')" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm border border-white/15 transition">KICD Live Timetable & Board</button>
+            <button onclick="switchSection('chemlab')" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm border border-white/15 transition">Virtual Chemistry Lab</button>
+          </div>
+        </div>
+        <div class="bg-white/10 border border-white/15 rounded-2xl p-5 w-full lg:w-80 shrink-0">
+          <div class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-1">Optional Bespoke Add-Ons (KSh 150)</div>
+          <div class="text-2xl font-extrabold tracking-wide text-white font-mono">0118866823</div>
+          <div class="text-xs text-slate-300 mt-1">Safaricom M-Pesa • Recipient: Elvis Matika</div>
+          <p class="text-[11px] text-emerald-200 mt-2">Core notes, timetable & national exams are <strong>100% Free</strong>. KSh 150 applies only to bespoke 1-on-1 lessons outside the main timetable.</p>
+          <button onclick="copyText('0118866823', 'Safaricom M-Pesa number 0118866823 copied!')" class="mt-3 w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">Copy M-Pesa Number</button>
+        </div>
+      </div>
+    </section>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+      <!-- 1. EXPANDED KICD CBC STUDY NOTES (JUNIOR G7-9 & SENIOR PATHWAYS) -->
+      <section id="sec-curriculum" class="app-section space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">100% Free KICD-Aligned Curriculum</span>
+            <h2 class="text-2xl font-extrabold text-slate-900">Comprehensive KICD CBC Study Notes</h2>
+            <p class="text-sm text-slate-600">Detailed strand-by-strand notes, key concepts, worked examples, and competency self-checks across Junior School (Grades 7–9) and Senior School pathways.</p>
+          </div>
+          <div class="flex flex-wrap bg-slate-200/80 p-1 rounded-xl gap-1">
+            <button id="lvl-junior" onclick="setSchoolLevel('Junior')" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs">Junior School (Grades 7–9)</button>
+            <button id="lvl-senior" onclick="setSchoolLevel('Senior')" class="px-4 py-1.5 rounded-lg text-xs font-bold text-slate-600">Senior School Pathways (G10–12)</button>
+          </div>
+        </div>
+
+        <div id="learnerProgressSummary" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-950">Sign in to save your learning progress across devices.</div>
+
+        <!-- Pathway / Subject Filter Pills -->
+        <div id="pathwayFilterBar" class="flex flex-wrap gap-2"></div>
+
+        <div id="curriculumGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        <div id="lessonDetailCard" class="hidden bg-white rounded-2xl border-2 border-emerald-500 p-6 shadow-lg space-y-4"></div>
+      </section>
+
+      <!-- 2. KICD LIVE CLASS TIMETABLE, INTERACTIVE WHITEBOARD & BESPOKE BOOKING -->
+      <section id="sec-timetable" class="app-section hidden space-y-6">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-800">KICD Standard Live Broadcast & Classroom Studio</span>
+            <h2 class="text-2xl font-extrabold text-slate-900 mt-0.5">Live Class Timetable, Video Stream & Interactive Whiteboard</h2>
+            <p class="text-xs sm:text-sm text-slate-700 mt-1">All scheduled KICD weekly timetable sessions, live class video feeds, and the interactive drawing whiteboard are <strong>completely free</strong>. Need a private bespoke lesson outside the main timetable? Book for just <strong>KSh 150</strong>.</p>
+          </div>
+          <span class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">KICD Weekly Schedule Active</span>
+        </div>
+
+        <!-- KICD Weekly Class Timetable -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-lg font-extrabold text-slate-900">Official KICD CBC Weekly Class Timetable (EAT / Nairobi)</h3>
+              <p class="text-xs text-slate-500">Click "Join Free Live Class" on any scheduled session to load the lesson into the live video classroom and whiteboard below.</p>
+            </div>
+            <div class="flex gap-1.5 bg-slate-100 p-1 rounded-xl">
+              <button onclick="filterTimetable('ALL')" class="tt-filter px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs" data-tt="ALL">All Levels</button>
+              <button onclick="filterTimetable('Junior')" class="tt-filter px-3 py-1 rounded-lg text-xs font-bold text-slate-600" data-tt="Junior">Junior (G7–9)</button>
+              <button onclick="filterTimetable('Senior')" class="tt-filter px-3 py-1 rounded-lg text-xs font-bold text-slate-600" data-tt="Senior">Senior Pathways</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+                  <th class="py-2.5 px-3">Day & Time (EAT)</th>
+                  <th class="py-2.5 px-3">Level / Pathway</th>
+                  <th class="py-2.5 px-3">KICD Learning Area & Strand</th>
+                  <th class="py-2.5 px-3">Facilitator</th>
+                  <th class="py-2.5 px-3">Access</th>
+                  <th class="py-2.5 px-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="timetableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Live Video Classroom, Whiteboard & Bespoke KSh 150 Lesson Booking -->
+        <div class="grid lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 bg-slate-900 text-white rounded-2xl p-6 flex flex-col justify-between space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span id="activeLiveClassLabel" class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Live Classroom Ready • Free Access</span>
+                <h3 class="text-lg font-extrabold">Class Video Feed, Camera & KICD Interactive Whiteboard</h3>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="rolePermBadge" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-extrabold">Role Permissions</span>
+                <button onclick="toggleCamera()" id="camBtn" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold transition">Start Camera & Mic</button>
+                <button onclick="toggleStudentMic()" id="studentMicBtn" class="hidden px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold transition">Mic: Muted</button>
+                <button onclick="toggleRaiseHand()" id="raiseHandBtn" class="hidden px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 hover:bg-amber-500/30 text-xs font-bold transition">Raise Hand</button>
+                <button onclick="toggleScreenShare()" id="screenShareBtn" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold transition">Share Screen</button>
+                <button onclick="toggleStudentCamLock()" id="teacherLockCamBtn" class="hidden px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition">Student Cams: Allowed</button>
+                <button onclick="muteAllStudents()" id="teacherMuteAllBtn" class="hidden px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition">Mute Student Mics</button>
+              </div>
+            </div>
+            <div id="cameraPolicyBanner" class="p-3 rounded-xl bg-slate-800/90 border border-slate-700 text-[11px] text-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <span id="cameraPolicyText">Loading role-based camera & studio permissions...</span>
+              <span id="handStatusTag" class="hidden px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 font-bold">Hand Raised</span>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div class="relative rounded-xl bg-slate-800 border border-slate-700 h-60 overflow-hidden flex items-center justify-center">
+                <video id="localVideo" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+                <div id="camPlaceholder" class="text-center p-4 space-y-2">
+                  <p class="text-xs font-bold text-emerald-300" id="liveStreamTopic">KICD Live Lesson Stream Ready</p>
+                  <p class="text-[11px] text-slate-300">Join any free timetable class above or click <strong>Start Camera & Mic</strong> for interactive participation.</p>
+                </div>
+              </div>
+              <div class="rounded-xl bg-white text-slate-900 p-2.5 flex flex-col">
+                <div class="flex items-center justify-between px-1 py-1 border-b border-slate-200 text-[11px] font-bold gap-1">
+                  <span>Interactive Whiteboard</span>
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="setBoardColor('#059669')" class="w-3.5 h-3.5 rounded-full bg-emerald-600 border border-slate-300" title="Emerald"></button>
+                    <button onclick="setBoardColor('#1d4ed8')" class="w-3.5 h-3.5 rounded-full bg-blue-700 border border-slate-300" title="Blue"></button>
+                    <button onclick="setBoardColor('#dc2626')" class="w-3.5 h-3.5 rounded-full bg-red-600 border border-slate-300" title="Red"></button>
+                    <button onclick="clearBoard()" class="text-rose-600 hover:underline ml-1">Clear</button>
+                  </div>
+                </div>
+                <canvas id="whiteboard" width="340" height="190" class="w-full h-48 cursor-crosshair touch-none"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-extrabold">Optional Add-On • KSh 150</span>
+              <span class="text-xs font-mono font-bold text-emerald-700">M-Pesa: 0118866823</span>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-900">Book a Bespoke Live Lesson (Outside Timetable)</h3>
+            <p class="text-xs text-slate-600">Want a personalized 1-on-1 session at your own custom time outside the free KICD timetable? Book a bespoke session for only <strong>KSh 150</strong>.</p>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Student Name</label>
+              <input id="bookName" type="text" placeholder="e.g. Amina Wanjiku" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">School Level / Pathway</label>
+                <select id="bookLevel" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                  <option>Junior School (Grades 7–9)</option>
+                  <option>Senior — STEM Pathway</option>
+                  <option>Senior — Social Sciences</option>
+                  <option>Senior — Arts & Sports</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Subject</label>
+                <select id="bookSubject" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                  <option>Mathematics</option>
+                  <option>English & Literature</option>
+                  <option>Kiswahili</option>
+                  <option>Integrated Science</option>
+                  <option>Biology / Chemistry / Physics</option>
+                  <option>Social Studies / History</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Custom Date & Time</label>
+                <input id="bookDateTime" type="datetime-local" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Bespoke Add-On Option</label>
+                <select id="bookTier" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                  <option value="150">Bespoke 1-on-1 Live Lesson — KSh 150</option>
+                  <option value="150">Custom Exam Revision Clinic — KSh 150</option>
+                </select>
+              </div>
+            </div>
+            <button onclick="initiateLessonBooking()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition shadow-sm">Book Bespoke Lesson — KSh 150 (M-Pesa)</button>
+            <div id="bookingsList" class="pt-3 border-t border-slate-100 space-y-2"></div>
+          </div>
+        </div>
+      </section>
+
+      
+      <!-- 2B. INTERACTIVE KICD VIRTUAL CHEMISTRY LAB (JUNIOR INTEGRATED SCIENCE & SENIOR STEM) -->
+      <section id="sec-chemlab" class="app-section hidden space-y-6">
+        <div class="bg-gradient-to-r from-slate-900 via-teal-950 to-slate-900 text-white rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">100% Free KICD Practical Simulator • Junior & Senior STEM</span>
+            <h2 class="text-2xl font-extrabold mt-0.5">Learn.All Interactive Chemistry Lab</h2>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">Perform safe virtual acid-base titrations, flame tests, qualitative salt analysis, and separation experiments aligned with KICD Junior Integrated Science and Senior School Chemistry.</p>
+          </div>
+          <span class="px-3.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-xs font-extrabold">Lab Safety Goggles Active</span>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-6">
+          <!-- Experiment Selector & Bench Controls -->
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4 shadow-xs">
+            <h3 class="text-base font-extrabold text-slate-900">1. Select KICD Practical Experiment</h3>
+            <div class="grid grid-cols-1 gap-2">
+              <button onclick="selectChemExp('titration')" id="exp-btn-titration" class="chem-exp-btn text-left p-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-xs">
+                <div class="font-extrabold text-emerald-950">Acid-Base Titration (HCl vs NaOH)</div>
+                <div class="text-slate-600 mt-0.5">Determine molarity using Phenolphthalein or Methyl Orange indicator.</div>
+              </button>
+              <button onclick="selectChemExp('flame')" id="exp-btn-flame" class="chem-exp-btn text-left p-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs">
+                <div class="font-extrabold text-slate-900">Bunsen Burner Cation Flame Tests</div>
+                <div class="text-slate-600 mt-0.5">Identify Na⁺, K⁺, Ca²⁺, and Cu²⁺ ions by characteristic emission colors.</div>
+              </button>
+              <button onclick="selectChemExp('indicators')" id="exp-btn-indicators" class="chem-exp-btn text-left p-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs">
+                <div class="font-extrabold text-slate-900">pH Scale & Universal Indicator Testing</div>
+                <div class="text-slate-600 mt-0.5">Test household & laboratory solutions across pH 1–14 (Grade 7–10).</div>
+              </button>
+            </div>
+
+            <!-- Dynamic Controls for Active Experiment -->
+            <div id="chemControlsPanel" class="pt-3 border-t border-slate-200 space-y-3"></div>
+          </div>
+
+          <!-- Virtual Apparatus Visualization & Observation Log -->
+          <div class="lg:col-span-7 bg-slate-900 text-white rounded-2xl p-6 flex flex-col justify-between space-y-5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Live Virtual Workbench</span>
+                <h3 id="chemWorkbenchTitle" class="text-lg font-extrabold">Acid-Base Titration Apparatus</h3>
+              </div>
+              <button onclick="resetChemLab()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">Reset Apparatus</button>
+            </div>
+
+            <!-- Visual Beaker / Burette / Flame Display -->
+            <div id="chemVisualStage" class="rounded-2xl bg-slate-800/90 border border-slate-700 p-6 min-h-[230px] flex flex-col items-center justify-center text-center space-y-3"></div>
+
+            <!-- Scientific Observation & Balanced Equation -->
+            <div class="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1.5 text-xs">
+              <div class="font-extrabold text-emerald-400">KICD Lab Observation & Chemical Equation</div>
+              <p id="chemObservationText" class="text-slate-200 leading-relaxed">Ready: Add titrant from the burette into the conical flask containing 25.0 cm³ of 0.1M NaOH + Phenolphthalein indicator.</p>
+              <p id="chemEquationText" class="font-mono text-amber-300 text-[11px] pt-1">HCl(aq) + NaOH(aq) → NaCl(aq) + H₂O(l)</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. FULL NATIONAL EXAMS (SECTION A & SECTION B + MARKING SCHEMES — FREE) -->
+      <section id="sec-assessments" class="app-section hidden space-y-6">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-800">KJSEA & Senior School National Assessments • Free Access</span>
+            <h2 class="text-2xl font-extrabold text-slate-900 mt-0.5">Full Section A & Section B National Examinations + Marking Schemes</h2>
+            <p class="text-sm text-slate-700 mt-1">No blanket paywalls! Take complete national-style exams featuring <strong>Section A (Multiple Choice)</strong> and <strong>Section B (Structured / Essay Tasks)</strong> with instant official <strong>Marking Schemes</strong> and CBC rubric grading (EE, ME, AE, BE) completely free.</p>
+          </div>
+          <div class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">All Core National Exams Unlocked Free</div>
+        </div>
+        <div id="assessmentsGrid" class="grid md:grid-cols-2 gap-6"></div>
+        <div id="examRunner" class="hidden bg-white rounded-2xl border-2 border-slate-300 p-6 shadow-lg space-y-6"></div>
+      </section>
+
+      <!-- 4. EDUCATIONAL MEDIA HUB -->
+      <section id="sec-media" class="app-section hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Free Audio & Video Revision</span>
+            <h2 class="text-2xl font-extrabold text-slate-900">Educational Media Hub</h2>
+            <p class="text-sm text-slate-600">Stream educative KICD CBC video lessons and audio revision podcasts directly on Learn.All.</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="filterMedia('all')" class="media-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white" data-filter="all">All Media</button>
+            <button onclick="filterMedia('video')" class="media-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700" data-filter="video">Videos</button>
+            <button onclick="filterMedia('audio')" class="media-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700" data-filter="audio">Audios</button>
+          </div>
+        </div>
+        <div id="mediaGrid" class="grid md:grid-cols-2 gap-6"></div>
+      </section>
+
+      <!-- 5. LITERATURE & EXAM LIBRARY -->
+      <section id="sec-library" class="app-section hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Free Literature & Past Papers</span>
+            <h2 class="text-2xl font-extrabold text-slate-900">Learn.All Literature & Exam Library</h2>
+            <p class="text-sm text-slate-600">Read curated 3-stanza poems, one-page stories by Elvis Matika, and full Section A & B sample national papers with marking schemes — all unlocked free.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="filterLibrary('all')" class="lib-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white" data-filter="all">All</button>
+            <button onclick="filterLibrary('poem')" class="lib-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700" data-filter="poem">3-Stanza Poems</button>
+            <button onclick="filterLibrary('story')" class="lib-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700" data-filter="story">One-Page Stories</button>
+            <button onclick="filterLibrary('sample_exam')" class="lib-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700" data-filter="sample_exam">Sample Exams + Marking Schemes</button>
+          </div>
+        </div>
+        <div id="libraryGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      </section>
+
+      <!-- 6. LEARNER PROFILE & REVISED KSH 150 BESPOKE ADD-ONS -->
+      <section id="sec-account" class="app-section hidden space-y-8">
+        <div class="grid lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Authenticated Learner Account</span>
+            <h2 class="text-xl font-extrabold text-slate-900">Your Learn.All Profile</h2>
+            <div id="activeProfileBox" class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 space-y-1"></div>
+            <div class="space-y-3 pt-2">
+              <p class="text-xs font-bold text-slate-700">Update Your Registration Details:</p>
+              <input id="regName" type="text" placeholder="Full Name" autocomplete="name" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+              <p class="text-[11px] text-slate-500">Your email and access role are managed by secure account services and cannot be changed here.</p>
+              <button onclick="updateProfileFromTab()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">Save Profile Changes</button>
+            </div>
+            <div class="pt-4 border-t border-slate-200 space-y-3">
+              <h3 class="text-sm font-extrabold text-slate-900">Apply for Teacher Access</h3>
+              <p class="text-[11px] text-slate-600">Teacher permissions are not self-selected. Submit your qualifications for administrator review.</p>
+              <textarea id="teacherQualifications" rows="3" placeholder="Your teaching qualifications and relevant certificates" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+              <textarea id="teacherExperience" rows="2" placeholder="Teaching experience (optional)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+              <p id="teacherApplicationStatus" class="text-xs text-slate-600">No teacher application submitted.</p>
+              <button id="teacherApplyButton" onclick="submitTeacherApplication()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold">Submit Teacher Application</button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 space-y-4">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Fair & Open Access Model</span>
+              <h2 class="text-xl font-extrabold text-slate-900">Free Core Platform + KSh 150 Bespoke Add-Ons</h2>
+              <p class="text-xs text-slate-600">We removed blanket subscriptions. Almost everything on Learn.All is free; the optional <strong>KSh 150</strong> fee applies only to bespoke services outside the main timetable via Safaricom M-Pesa <strong>0118866823</strong>.</p>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div class="bg-white rounded-2xl border-2 border-emerald-500 p-5 flex flex-col justify-between shadow-xs">
+                <div>
+                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-900">Included for All Users</span>
+                  <h3 class="text-lg font-extrabold text-slate-900 mt-2">Full Core Access</h3>
+                  <div class="text-2xl font-extrabold text-emerald-700 mt-1">KSh 0 (Free)</div>
+                  <ul class="text-xs text-slate-700 mt-3 space-y-1.5">
+                    <li>• Full KICD Junior (G7–9) & Senior Pathway Notes</li>
+                    <li>• Full Section A & B National Exams + Marking Schemes</li>
+                    <li>• Live KICD Weekly Class Timetable & Whiteboard</li>
+                    <li>• All Media Hub Videos, Audios, Poems & Stories</li>
+                    <li>• Active AI Study Tutor</li>
+                  </ul>
+                </div>
+                <button onclick="switchSection('assessments')" class="mt-4 w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Access Free National Exams</button>
+              </div>
+
+              <div class="bg-slate-900 text-white rounded-2xl p-5 flex flex-col justify-between">
+                <div>
+                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded bg-amber-400/20 text-amber-300">Specific Bespoke Add-On</span>
+                  <h3 class="text-lg font-extrabold mt-2">Bespoke 1-on-1 Live Lesson</h3>
+                  <div class="text-2xl font-extrabold text-amber-400 mt-1">KSh 150 <span class="text-xs font-normal text-slate-300">/ session</span></div>
+                  <ul class="text-xs text-slate-300 mt-3 space-y-1.5">
+                    <li>• Private 1-on-1 live video session outside timetable</li>
+                    <li>• Custom topic & personal schedule slot</li>
+                    <li>• Dedicated interactive whiteboard coaching</li>
+                    <li>• Personalized exam script review</li>
+                  </ul>
+                </div>
+                <button onclick="switchSection('timetable')" class="mt-4 w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold">Book Bespoke Lesson — KSh 150</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. CONTACT SECTION -->
+      <section id="sec-contact" class="app-section hidden space-y-6">
+        <div class="max-w-3xl mx-auto bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-xs space-y-6">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Founder & Lead Educator • Elvis Matika</span>
+            <h2 class="text-2xl font-extrabold text-slate-900 mt-1">Contact & Official Safaricom M-Pesa Details</h2>
+            <p class="text-sm text-slate-600 mt-1">Connect directly with Elvis Matika for bespoke 1-on-1 live tutoring, school partnerships, literature inquiries, or M-Pesa payment confirmation.</p>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-xs font-bold text-slate-500">Founder & Educator</div>
+              <div class="text-base font-extrabold text-slate-900">Elvis Matika</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">English, Literature & Kiswahili Educator</div>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-xs font-bold text-slate-500">Official Email</div>
+              <a href="mailto:elvismatika@learnall.co.ke" class="text-sm font-extrabold text-emerald-700 hover:underline break-all">elvismatika@learnall.co.ke</a>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-xs font-bold text-slate-500">Direct Phone & WhatsApp</div>
+              <div class="text-sm font-extrabold text-slate-900">Phone: 0742455792</div>
+              <div class="text-xs font-bold text-emerald-700 mt-0.5">WhatsApp Username: @L'Espoir</div>
+            </div>
+            <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+              <div class="text-xs font-bold text-emerald-800">Safaricom Kenya M-Pesa (Send Money)</div>
+              <div class="text-lg font-extrabold font-mono text-emerald-950">0118866823</div>
+              <button onclick="copyText('0118866823', 'Copied 0118866823')" class="mt-1 text-xs font-bold text-emerald-700 underline">Copy M-Pesa Number</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. HIDDEN ADMIN STUDIO (Revealed ONLY by tapping the Learn.All logo 5 times) -->
+      <section id="sec-admin" class="app-section hidden space-y-6">
+        <div id="adminGate" class="max-w-lg mx-auto bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-full bg-slate-900 text-emerald-400 text-[11px] font-extrabold">Hidden Studio Mode</span>
+            <button onclick="switchSection('curriculum')" class="text-xs font-bold text-slate-500 hover:text-slate-900">Exit</button>
+          </div>
+          <h2 class="text-xl font-extrabold text-slate-900">Admin Studio Verification</h2>
+          <p class="text-xs text-slate-600">Only an account with administrator permissions can manage media, literature, KICD timetable slots, and national exams.</p>
+          <p id="adminError" class="hidden text-xs font-bold text-rose-600">Access denied. This account does not have administrator permissions.</p>
+          <button onclick="verifyAdmin()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">Verify Administrator Access</button>
+        </div>
+
+        <div id="adminDashboard" class="hidden space-y-6">
+          <div class="bg-slate-900 text-white rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span class="text-xs font-bold text-emerald-400">Administrator permissions verified</span>
+              <h2 class="text-xl font-extrabold">Learn.All Admin Studio</h2>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="logoutAdmin()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold">Lock & Hide Studio</button>
+            </div>
+          </div>
+          <div class="grid md:grid-cols-2 gap-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+              <h3 class="font-extrabold text-base text-slate-900">Publish Video / Audio to Media Hub</h3>
+              <input id="admMediaTitle" type="text" placeholder="Lesson Title" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <div class="grid grid-cols-2 gap-2">
+                <select id="admMediaType" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                  <option value="video">Video</option>
+                  <option value="audio">Audio</option>
+                </select>
+                <input id="admMediaSubject" type="text" placeholder="Subject" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <input id="admMediaUrl" type="url" placeholder="Direct MP4/MP3 HTTPS URL (required)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <button onclick="adminAddMedia()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Publish to Media Hub</button>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+              <h3 class="font-extrabold text-base text-slate-900">Publish Poem, Story or Free Sample Exam</h3>
+              <input id="admLibTitle" type="text" placeholder="Work Title" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <div class="grid grid-cols-2 gap-2">
+                <select id="admLibKind" class="px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                  <option value="poem">3-Stanza Poem</option>
+                  <option value="story">One-Page Story</option>
+                  <option value="sample_exam">Free Sample Exam + Marking Scheme</option>
+                </select>
+                <input id="admLibAuthor" type="text" value="Elvis Matika" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <textarea id="admLibBody" rows="3" placeholder="Enter poem stanzas, story text, or exam paper + marking scheme..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+              <button onclick="adminAddLibrary()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Publish to Library</button>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div><h3 class="font-extrabold text-base text-slate-900">Teacher Applications</h3><p class="text-xs text-slate-500">Review qualifications before granting teacher permissions.</p></div>
+              <button onclick="loadPendingTeacherApplications()" class="px-3 py-2 rounded-lg bg-slate-100 text-xs font-bold">Refresh Applications</button>
+            </div>
+            <div id="pendingTeacherApplications" class="space-y-2"><p class="text-xs text-slate-500">Open Admin Studio to load pending applications.</p></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- FOOTER (No visible Admin Studio button) -->
+    <footer class="bg-slate-900 text-slate-300 border-t border-slate-800 mt-12">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs">
+        <div>
+          <div class="text-white font-extrabold text-base">Learn.All</div>
+          <div class="text-emerald-400 font-semibold mt-0.5">Learn it here • By Elvis Matika</div>
+          <p class="text-slate-400 mt-2 leading-relaxed">Kenyan KICD CBC Digital Learning, Literature Library, Free Section A & B National Assessments & Bespoke Live Mentorship.</p>
+        </div>
+        <div>
+          <div class="text-white font-bold mb-2">Contact Elvis Matika</div>
+          <p>Email: <a href="mailto:elvismatika@learnall.co.ke" class="text-emerald-400 hover:underline">elvismatika@learnall.co.ke</a></p>
+          <p class="mt-1">Phone: <a href="tel:0742455792" class="text-white hover:underline">0742455792</a></p>
+          <p class="mt-1">WhatsApp: <span class="text-emerald-400 font-semibold">@L'Espoir</span></p>
+        </div>
+        <div>
+          <div class="text-white font-bold mb-2">Bespoke Add-On Payments</div>
+          <p>Safaricom Kenya M-Pesa (KSh 150):</p>
+          <p class="text-base font-mono font-extrabold text-emerald-400 mt-1">0118866823</p>
+        </div>
+        <div>
+          <div class="text-white font-bold mb-2">Quick Navigation</div>
+          <div class="flex flex-col gap-1">
+            <button onclick="switchSection('curriculum')" class="text-left hover:text-white">KICD Study Notes (G7–12)</button>
+            <button onclick="switchSection('timetable')" class="text-left hover:text-white">KICD Timetable & Whiteboard</button>
+            <button onclick="switchSection('assessments')" class="text-left hover:text-white">Full National Exams (Free)</button>
+            <button onclick="switchSection('chemlab')" class="text-left hover:text-white">Interactive Chemistry Lab</button>
+            <button onclick="switchSection('library')" class="text-left hover:text-white">Poems & Stories Library</button>
+            <button onclick="switchSection('account')" class="text-left hover:text-white">Profile & Bespoke KSh 150</button>
+            <button onclick="switchSection('contact')" class="text-left hover:text-white">Contact Elvis Matika</button>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- M-PESA MODAL (Solely for KSh 150 Bespoke Live Lesson Add-Ons) -->
+  <div id="mpesaModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">Safaricom Kenya M-Pesa</span>
+        <button onclick="closeMpesaModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+      <div>
+        <h3 id="mpesaItemTitle" class="text-lg font-extrabold text-slate-900">Book Bespoke Live Lesson</h3>
+        <p class="text-xs text-slate-600 mt-0.5">Send <strong>KSh 150</strong> via M-Pesa Send Money to <strong>0118866823</strong> (Elvis Matika) and enter your confirmation code below.</p>
+      </div>
+      <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
+        <div class="flex justify-between text-xs"><span class="text-slate-600">Bespoke Add-On Fee:</span><strong id="mpesaAmount" class="text-emerald-900 text-sm">KSh 150</strong></div>
+        <div class="flex justify-between text-xs"><span class="text-slate-600">M-Pesa Send Money No:</span><strong class="font-mono text-emerald-950 text-sm">0118866823</strong></div>
+        <div class="flex justify-between text-xs"><span class="text-slate-600">Recipient Name:</span><strong class="text-slate-800">Elvis Matika (Safaricom)</strong></div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Your Safaricom Phone Number</label>
+        <input id="payerPhone" type="tel" placeholder="e.g. 0712345678" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">M-Pesa Confirmation Code</label>
+        <input id="mpesaCode" type="text" placeholder="e.g. SLK89X21MP" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm uppercase" />
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="copyText('0118866823', 'Copied 0118866823')" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800">Copy 0118866823</button>
+        <button onclick="confirmMpesaPayment()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">Confirm KSh 150 Booking</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTIVE AI STUDY TUTOR DRAWER -->
+  <div id="aiChatDrawer" class="hidden fixed bottom-4 right-4 z-50 w-[92vw] max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden" style="height: 500px;">
+    <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <div>
+          <div class="text-xs font-extrabold">Learn.All AI Study Tutor</div>
+          <div class="text-[10px] text-emerald-300">Active KICD CBC Assistant • Learn it here</div>
+        </div>
+      </div>
+      <button onclick="toggleChat()" class="text-slate-400 hover:text-white font-bold">✕</button>
+    </div>
+    <div id="chatMessages" class="flex-1 p-4 overflow-y-auto space-y-3 bg-slate-50 text-xs">
+      <div class="bg-white border border-slate-200 rounded-2xl p-3 text-slate-800">Habari! I am your active <strong>Learn.All AI Tutor</strong>. Ask me any Junior (Grades 7–9) or Senior School pathway question, exam marking scheme explanation, or poetry analysis!</div>
+    </div>
+    <div class="px-3 py-1.5 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto">
+      <button onclick="quickAsk('Explain BODMAS with an integer example')" class="shrink-0 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-semibold">BODMAS example</button>
+      <button onclick="quickAsk('What are the 3 Senior School CBC pathways?')" class="shrink-0 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-semibold">Senior pathways</button>
+      <button onclick="quickAsk('How much is a bespoke live lesson?')" class="shrink-0 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 text-[11px] font-semibold">Bespoke KSh 150</button>
+    </div>
+    <form onsubmit="sendChatMessage(event)" class="p-3 bg-white border-t border-slate-200 flex gap-2">
+      <input id="chatInput" type="text" placeholder="Ask any CBC topic, poem, or exam question..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-emerald-600" />
+      <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Send</button>
+    </form>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold shadow-lg"></div>
+
+  <script>
+    const SUPABASE_URL = "https://mosuvgykibogmmhkobdj.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_8rkv5oqbiKXEbN0Gf3V5OA_CO_ijBGU";
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    let authMode = "login";
+    let logoTapCount = 0;
+    let logoTapTimer = null;
+
+    const STATE = {
+      level: "Junior",
+      pathwayFilter: "ALL",
+      ttFilter: "ALL",
+      studentCamAllowed: true,
+      studentMicMuted: true,
+      handRaised: false,
+      user: null,
+      adminAuthenticated: false,
+      pendingPayment: null,
+      bookings: JSON.parse(localStorage.getItem("learnall_bookings_v5") || "[]"),
+      media: JSON.parse(localStorage.getItem("learnall_media_v5") || "null") || [
+        { id: "m1", type: "video", title: "Integers & BODMAS Mastery (Grade 7–8)", subject: "Mathematics", duration: "12:40", desc: "Step-by-step worked examples on positive and negative integers in real Kenyan contexts.", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4" },
+        { id: "m2", type: "video", title: "Separation of Mixtures & Lab Apparatus", subject: "Integrated Science", duration: "15:10", desc: "Visual walkthrough of filtration, simple & fractional distillation, and chromatography.", url: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4" },
+        { id: "m3", type: "audio", title: "Oral Literature & Poetry Recitation Guide", subject: "English & Literature", duration: "08:25", desc: "Audio revision podcast on rhythm, imagery, alliteration, and stanza structure in Kenyan poetry.", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" },
+        { id: "m4", type: "audio", title: "Kiswahili Fasihi Simulizi — Hadithi na Mashairi", subject: "Kiswahili", duration: "09:50", desc: "Sauti ya marudio kuhusu vipengele vya fasihi simulizi na ushairi wa shule za sekondari.", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" }
+      ],
+      library: JSON.parse(localStorage.getItem("learnall_library_v5") || "null") || [
+        { id: "lib-p1", kind: "poem", title: "Sunrise Over Umoja", author: "Elvis Matika", body: "Through rusted roofs the morning light breaks free,\nA golden promise warming every lane,\nWhere youthful hearts dare dream of what can be,\nAnd rise above the weight of yesterday's pain.\n\nWith tattered books held tightly to the chest,\nEach step to school becomes a quiet prayer,\nThat knowledge learned will put the past to rest,\nAnd plant a future blooming bright and fair.\n\nNo narrow path can cage a willing mind,\nNor poverty extinguish inner flame;\nFor those who seek shall surely rise and find,\nThat courage carves an everlasting name." },
+        { id: "lib-p2", kind: "poem", title: "The River of Knowledge", author: "Elvis Matika", body: "From highland springs where quiet waters flow,\nA gentle stream descends to meet the plain,\nIt feeds the roots so tender seedlings grow,\nAnd turns the arid valley green again.\n\nSo flows the wisdom found in patient study,\nThrough every question asked and lesson read,\nIt clears the path when doubts appear too muddy,\nAnd lights the road that lies so far ahead.\n\nDrink deep, young scholar, at this living well,\nLet curiosity be your daily guide;\nFor in the truths you learn and stories tell,\nA nation's brightest hopes forever reside." },
+        { id: "lib-s1", kind: "story", title: "One-Page Story: The Torn Exercise Book", author: "Elvis Matika", body: "Every morning before dawn, Baraka smoothed the creased pages of his only Mathematics exercise book beside a flickering paraffin lamp. While other learners in his village walked to school with crisp new stationery, Baraka carefully stitched his loose pages together using sisal thread from an old sack.\n\nWhen the county mock examinations were announced, Baraka's classmates worried about expensive revision guides. Instead, Baraka formed an evening study circle under the acacia tree outside the chief's camp, sharing every worked formula he had copied from the blackboard.\n\nOn results day, Baraka topped the sub-county in Mathematics and Integrated Science. Holding his stitched exercise book aloft during assembly, the headteacher reminded the entire school that excellence is never born from what we own, but from the discipline with which we use what we have." },
+        { id: "lib-e1", kind: "sample_exam", title: "KJSEA Grade 9 National Prediction Paper (Section A & B + Marking Scheme)", author: "Learn.All Examination Board", body: "SECTION A (20 Marks): Objective multiple-choice items covering integers, algebraic expressions, mixtures, and citizenship.\n\nSECTION B (30 Marks):\nQ1. A trader bought 40 kg of maize at KSh 55 per kg and sold all at KSh 2,640. Calculate (a) total buying price (KSh 2,200) [2 mks], (b) percentage profit (20%) [3 mks].\nQ2. Describe how to separate a mixture of sand, common salt, and iron filings using magnetism, dissolution, filtration, and evaporation [5 mks].\n\nMARKING SCHEME INCLUDED: Award 1 mark per sequential separation step with valid scientific explanation." },
+        { id: "lib-e2", kind: "sample_exam", title: "Senior School STEM & Humanities Sample Paper (Section A & B + Marking Scheme)", author: "Learn.All Examination Board", body: "SECTION A (20 Marks): Calculus derivatives, molarity, East African poetry devices, and constitutional devolution.\n\nSECTION B (40 Marks):\nQ1. Given y = x³ - 6x² + 9x + 2, find dy/dx and determine the coordinates of the stationary points (1, 6) and (3, 2) [6 mks].\nQ2. Explain three roles of County Assemblies under the Constitution of Kenya 2010 [6 mks].\n\nMARKING SCHEME INCLUDED: Full step-by-step method (M) and accuracy (A) marks provided." }
+      ]
+    };
+
+    const DEFAULT_MEDIA = STATE.media.slice();
+    const DEFAULT_LIBRARY = STATE.library.slice();
+
+    const TIMETABLE_DATA = [
+      { day: "Mon • 08:30 – 09:30 AM", level: "Junior", pathway: "Junior School (G7–9)", subject: "Mathematics: Integers, Fractions & Linear Equations", tutor: "Elvis Matika & STEM Team" },
+      { day: "Mon • 11:00 – 12:00 PM", level: "Senior", pathway: "STEM Pathway (G10–12)", subject: "Pure Mathematics: Differentiation & Gradients", tutor: "STEM Faculty" },
+      { day: "Tue • 09:00 – 10:00 AM", level: "Junior", pathway: "Junior School (G7–9)", subject: "Integrated Science: Separation of Mixtures & Lab Safety", tutor: "Science Faculty" },
+      { day: "Wed • 10:30 – 11:30 AM", level: "Junior", pathway: "Junior School (G7–9)", subject: "English & Literature: 3-Stanza Poetry & Oral Narratives", tutor: "Elvis Matika" },
+      { day: "Thu • 02:00 – 03:00 PM", level: "Senior", pathway: "Social Sciences Pathway", subject: "History & Citizenship: Constitution of Kenya 2010 & Devolution", tutor: "Humanities Faculty" },
+      { day: "Fri • 03:30 – 04:30 PM", level: "Senior", pathway: "Arts & Sports Science", subject: "Literature, Performing Arts & Sports Physiology", tutor: "Elvis Matika & Arts Team" }
+    ];
+
+    const CURRICULUM_DATA = {
+      Junior: [
+        {
+          pathway: "Grade 7–9 Core",
+          subject: "Mathematics (MAT-JSS)",
+          strand: "Strand 1.0: Numbers, Algebra & Commercial Arithmetic",
+          summary: "Integers, BODMAS, fractions, decimals, ratios, profit/loss, and linear equations.",
+          notes: "1. INTEGER OPERATIONS & SIGN RULES:\n• Addition/Subtraction: When adding integers with the same sign, add their magnitudes and retain the common sign. When signs differ, subtract the smaller magnitude from the larger and take the sign of the larger magnitude.\n• Multiplication/Division: (+ × + = +), (− × − = +), (+ × − = −), (− × + = −).\n\n2. ORDER OF OPERATIONS (BODMAS):\n• B — Brackets first (innermost to outermost)\n• O — Orders (powers, indices, square roots)\n• D/M — Division and Multiplication working strictly from left to right\n• A/S — Addition and Subtraction working strictly from left to right\n\n3. COMMERCIAL ARITHMETIC (KICD Grade 8–9):\n• Profit = Selling Price (SP) − Buying Price (BP); Percentage Profit = (Profit ÷ BP) × 100%.\n• Simple Interest (I) = (P × R × T) ÷ 100, where P is Principal in KSh, R is annual rate %, and T is time in years.",
+          example: "Worked Example 1: Evaluate (−24) ÷ (+4) + (−3) × (−5) − 7 = −6 + 15 − 7 = +2.\nWorked Example 2: Solve 4(2x − 3) = 2x + 18 → 8x − 12 = 2x + 18 → 6x = 30 → x = 5.",
+          selfCheck: "Self-Check: Find Simple Interest on KSh 12,000 at 8% p.a. for 2.5 years. (Answer: KSh 2,400)"
+        },
+        {
+          pathway: "Grade 7–9 Core",
+          subject: "Integrated Science (SCI-JSS)",
+          strand: "Strand 1.0 & 2.0: Lab Safety, Mixtures, Acids/Bases & Force",
+          summary: "Hazard symbols, SI units (K = °C + 273), separation of mixtures, indicators, and pressure.",
+          notes: "1. LABORATORY SAFETY & SI UNITS:\n• Key Hazard Symbols: Corrosive (destroys skin/metals), Flammable (catches fire easily), Toxic (poisonous if inhaled/ingested), Oxidizing (supplies oxygen to intensify fire).\n• Base SI Units: Mass = kilogram (kg), Length = metre (m), Time = second (s), Thermodynamic Temperature = Kelvin (K = °C + 273), Electric Current = Ampere (A).\n\n2. SEPARATION OF MIXTURES (KICD Practical Core):\n• Filtration: Separates an insoluble solid (residue) from a liquid (filtrate), e.g., sand and water.\n• Simple Distillation: Recovers a pure solvent from a solution with a large boiling point difference (e.g., pure water from salty water).\n• Fractional Distillation: Separates miscible liquids with close boiling points using a fractionating column (e.g., ethanol at 78°C and water at 100°C).\n• Paper Chromatography: Separates soluble coloured pigments based on differential solubility and adsorption.\n\n3. ACIDS, BASES & INDICATORS:\n• Litmus turns RED in acids (pH < 7) and BLUE in bases/alkalis (pH > 7). Neutral water has pH 7.",
+          example: "Worked Example: Convert 37°C human body temperature to Kelvin → 37 + 273 = 310 K.",
+          selfCheck: "Self-Check: Why is a fractionating column used when separating ethanol and water? (Answer: Their boiling points are close — 78°C and 100°C — so the column condenses water vapour back into the flask.)"
+        },
+        {
+          pathway: "Grade 7–9 Core",
+          subject: "English & Literature (ENG-JSS)",
+          strand: "Strand 2.0: Poetry, Oral Narratives & Functional Writing",
+          summary: "Analyzing 3-stanza poems, rhyme schemes, imagery, oral literature genres, and formal letters.",
+          notes: "1. POETRY APPRECIATION (KICD Grade 7–9):\n• Persona: The speaking voice in a poem (not necessarily the poet).\n• Rhyme Scheme: Pattern of end rhymes labelled alphabetically (e.g., ABAB CDCD EFEF).\n• Stylistic Devices: Simile (uses 'like' or 'as'), Metaphor (direct comparison), Personification (human qualities given to non-human things), Alliteration (repeated initial consonant sounds, e.g., 'silent silver stream').\n\n2. ORAL LITERATURE GENRES:\n• Trickster Narratives (clever small animal outwits larger one), Ogre/Monster Stories (warn against greed/disobedience), Myths (explain origin of communities/phenomena), Legends (historical heroes).\n\n3. FUNCTIONAL WRITING:\n• Formal/Official Letter requires two addresses (sender top-right, recipient left), date, salutation ('Dear Sir/Madam'), underlined RE: heading, concise body, and 'Yours faithfully' + signature.",
+          example: "Worked Example: In 'Sunrise Over Umoja' by Elvis Matika, 'morning light breaks free' is a metaphor for hope and educational opportunity.",
+          selfCheck: "Self-Check: Identify the device in 'The wind whispered secrets through the acacia leaves.' (Answer: Personification)"
+        },
+        {
+          pathway: "Grade 7–9 Core",
+          subject: "Kiswahili (KIS-JSS)",
+          strand: "Mada 3.0: Sarufi, Ngeli za Nomino na Fasihi Simulizi",
+          summary: "Ngeli za Kiswahili, nyakati na hali, methali, nahau, na uchambuzi wa mashairi ya arudhi.",
+          notes: "1. NGELI ZA NOMINO (KICD Gredi ya 7–9):\n• A-WA (viumbe hai): mtoto analia / watoto wanalia.\n• U-I (miti na vitu vinavyoanza kwa m-): mti umeanguka / miti imeanguka.\n• KI-VI (vifaa na vitu): kitabu kimepotea / vitabu vimepotea.\n• LI-YA (matunda, sehemu za mwili): jicho linauma / macho yanauma.\n\n2. USHAIRI WA ARUDHI:\n• Mshororo: Mstari mmoja wa ubeti.\n• Ubeti: Kifungu cha mishororo (mara nyingi minne — Tarbia).\n• Mizani: Idadi ya silabi katika mshororo (mfano 8 + 8 = 16).\n• Vina: Silabi za mwisho zinazofanana katika ukwapi na utao.\n• Kibwagizo/Mkarara: Mshororo wa mwisho unaorudiwarudiwa kubeba ujumbe mkuu.",
+          example: "Mfano: Methali 'Mgaagaa na upwa hali wali mkavu' — mtu anayefanya bidii kazini au masomoni hupata mafanikio.",
+          selfCheck: "Zoezi: Taja wingi wa sentensi 'Kikombe kimevunjika.' (Jibu: Vikombe vimevunjika.)"
+        },
+        {
+          pathway: "Grade 7–9 Core",
+          subject: "Social Studies & Pre-Technical Studies (SST-JSS)",
+          strand: "Strand 3.0 & 4.0: Map Reading, Citizenship & Entrepreneurship",
+          summary: "Grid references, scale conversion, Kenyan Constitution, budgeting, and digital safety.",
+          notes: "1. MAP READING & INTERPRETATION:\n• Four-Figure & Six-Figure Grid References: Always read Eastings (vertical lines) first, then Northings (horizontal lines) — 'Along the corridor, up the stairs'.\n• Map Scales: Statement scale, Representative Fraction (RF, e.g., 1:50,000 where 1 cm represents 0.5 km), and Linear scale.\n\n2. CITIZENSHIP & GOVERNANCE:\n• Arms of Government in Kenya: Legislature (Parliament — makes laws), Executive (President & Cabinet — implements laws), Judiciary (Courts — interprets laws).\n\n3. PRE-TECHNICAL & BUSINESS STUDIES:\n• Entrepreneurship: Identifying community needs, preparing a simple budget (Income vs Expenditure), saving via licensed financial institutions, and observing workshop/ICT safety.",
+          example: "Worked Example: On a 1:50,000 map, a road measuring 6 cm represents 6 × 0.5 km = 3.0 km on the ground.",
+          selfCheck: "Self-Check: Which arm of government interprets the Constitution of Kenya? (Answer: The Judiciary)"
+        },
+        {
+          pathway: "Grade 7–9 Core",
+          subject: "Agriculture & Nutrition (AGR-JSS)",
+          strand: "Strand 2.0: Soil Conservation, Kitchen Gardening & Food Nutrients",
+          summary: "Soil erosion control, organic manure, balanced diet nutrients, and food preservation.",
+          notes: "1. SOIL & WATER CONSERVATION:\n• Methods: Terracing on steep slopes, contour farming, mulching (conserves moisture and suppresses weeds), cover cropping, and agroforestry.\n• Compost Manure: Prepared by layering dry vegetative matter, green kitchen waste, animal manure, and topsoil; turned regularly for aeration.\n\n2. NUTRITION & BALANCED DIET:\n• Carbohydrates (energy — maize, potatoes), Proteins (body building & tissue repair — beans, fish, eggs), Vitamins & Minerals (immunity — sukuma wiki, fruits), Fats & Water.",
+          example: "Worked Example: Mulching reduces surface evaporation and prevents splash erosion during heavy rains.",
+          selfCheck: "Self-Check: Name two plant-based sources of protein taught in CBC Nutrition. (Answer: Beans, lentils, green grams, or groundnuts.)"
+        }
+      ],
+      Senior: [
+        {
+          pathway: "STEM Pathway",
+          subject: "Pure & Applied Mathematics (STEM-MAT)",
+          strand: "Strand 1.0: Calculus, Matrices, Vectors & Probability",
+          summary: "Differentiation, stationary points, integration, 2×2 matrices, and conditional probability.",
+          notes: "1. DIFFERENTIAL CALCULUS:\n• Gradient Function: For y = ax^n, dy/dx = n·ax^(n−1). Constant terms differentiate to 0.\n• Stationary (Turning) Points: Set dy/dx = 0 to find x-coordinates. Use the second derivative d²y/dx²: if d²y/dx² > 0, the point is a local MINIMUM; if d²y/dx² < 0, it is a local MAXIMUM.\n\n2. INTEGRAL CALCULUS:\n• Indefinite Integral: ∫ax^n dx = [ax^(n+1) ÷ (n+1)] + C (for n ≠ −1).\n• Definite Integral: Area under a curve y = f(x) between x = a and x = b is ∫_a^b f(x) dx = F(b) − F(a).\n\n3. MATRICES:\n• For matrix M = [[a, b], [c, d]], Determinant det(M) = ad − bc. Inverse M⁻¹ = (1/det(M)) × [[d, −b], [−c, a]] provided det(M) ≠ 0.",
+          example: "Worked Example: If y = 3x³ − 5x + 7, dy/dx = 9x² − 5. At x = 1, gradient = 9(1)² − 5 = 4.",
+          selfCheck: "Self-Check: Find the determinant of matrix [[4, 3], [2, 5]]. (Answer: 4×5 − 3×2 = 14)"
+        },
+        {
+          pathway: "STEM Pathway",
+          subject: "Biology, Chemistry & Physics (STEM-SCI)",
+          strand: "Strand 2.0: Cell Physiology, Mole Concept & Electromagnetism",
+          summary: "Osmosis/active transport, molarity & stoichiometry, Ohm's law, and electromagnetic induction.",
+          notes: "1. BIOLOGY — CELL PHYSIOLOGY:\n• Osmosis: Net movement of water molecules from a region of high water potential (dilute solution) to low water potential (concentrated solution) across a semi-permeable membrane.\n• Active Transport: Movement of ions against a concentration gradient using carrier proteins and ATP energy (e.g., mineral salt uptake by root hairs).\n\n2. CHEMISTRY — THE MOLE CONCEPT:\n• Moles (n) = Mass (g) ÷ Molar Mass (g/mol).\n• Molarity (M) = Moles of solute ÷ Volume of solution in dm³ (1 dm³ = 1,000 cm³).\n• Titration Formula: (M_a × V_a) ÷ n_a = (M_b × V_b) ÷ n_b.\n\n3. PHYSICS — ELECTRICITY & MAGNETISM:\n• Ohm's Law: V = I × R (Voltage = Current × Resistance). Electrical Power P = V × I = I²R.",
+          example: "Worked Example: 0.5 moles NaOH dissolved in 250 cm³ (0.25 dm³) → Molarity = 0.5 ÷ 0.25 = 2.0 M.",
+          selfCheck: "Self-Check: Calculate the current flowing through a 12 Ω resistor connected across a 6 V battery. (Answer: I = V/R = 6/12 = 0.5 A)"
+        },
+        {
+          pathway: "STEM Pathway",
+          subject: "Computer Science & Engineering Tech (STEM-CS)",
+          strand: "Strand 3.0: Algorithms, Data Structures, Databases & Networks",
+          summary: "Pseudocode, sorting/searching algorithms, relational SQL databases, and cybersecurity.",
+          notes: "1. ALGORITHMS & DATA STRUCTURES:\n• Linear Search checks elements sequentially O(n); Binary Search divides a sorted list in half repeatedly O(log n).\n• Control Structures: Sequence, Selection (IF-THEN-ELSE), and Iteration (FOR, WHILE loops).\n\n2. DATABASES & CYBERSECURITY:\n• Primary Key uniquely identifies each record in a table; Foreign Key links two tables relationally.\n• Cybersecurity Controls: Encryption, multi-factor authentication (MFA), firewalls, and input sanitization.",
+          example: "Worked Example: SQL query to list Grade 10 STEM learners: SELECT full_name FROM learners WHERE pathway = 'STEM';",
+          selfCheck: "Self-Check: Which search algorithm requires the list to be sorted beforehand? (Answer: Binary Search)"
+        },
+        {
+          pathway: "Social Sciences Pathway",
+          subject: "Literature in English & Languages (SOC-LIT)",
+          strand: "Strand 3.0: East African Drama, Novel & Critical Theory",
+          summary: "Plot architecture, dramatic irony, characterization, and thematic essay writing.",
+          notes: "1. DRAMATIC TECHNIQUES & STRUCTURE:\n• Freytag's Pyramid: Exposition → Rising Action → Climax → Falling Action → Resolution/Denouement.\n• Dramatic Irony: When the audience knows a crucial truth that characters on stage do not yet know, creating tension.\n\n2. ESSAY WRITING RUBRIC (KICD Senior School):\n• Introduction: Define key terms and state a clear thesis anchored in the set text.\n• Body Paragraphs (PEEL): Point, Evidence (textual episode/quote), Explanation, Link back to prompt.",
+          example: "Worked Example: In 'Light Has Come' by Elvis Matika, light functions as a recurring motif symbolizing education dispelling ignorance.",
+          selfCheck: "Self-Check: What is the difference between dramatic irony and verbal irony? (Answer: Dramatic irony is audience knowledge unknown to characters; verbal irony is saying the opposite of what is meant.)"
+        },
+        {
+          pathway: "Social Sciences Pathway",
+          subject: "History, Citizenship & Business Studies (SOC-HIS)",
+          strand: "Strand 4.0: Constitution of Kenya 2010, Devolution & Macroeconomics",
+          summary: "Bill of Rights, devolved county governance, Pan-Africanism, inflation, and international trade.",
+          notes: "1. CONSTITUTION OF KENYA 2010 & DEVOLUTION:\n• Chapter 4 (Bill of Rights): Guarantees fundamental rights including right to education, healthcare, clean environment, and fair administrative action.\n• Devolved Government: 47 Counties each comprising a County Assembly (legislative) and County Executive Committee led by the Governor.\n\n2. ECONOMICS & BUSINESS:\n• Inflation: Sustained rise in general price levels; controlled via Central Bank monetary policy (interest rates) and fiscal policy.\n• Regional Trade Blocs: East African Community (EAC) and AfCFTA promote tariff-free intra-African trade.",
+          example: "Worked Example: Equalization Fund supports marginalized areas in Kenya to bring basic services up to national standards.",
+          selfCheck: "Self-Check: How many devolved county governments were established under the Constitution of Kenya 2010? (Answer: 47 counties)"
+        },
+        {
+          pathway: "Arts & Sports Science Pathway",
+          subject: "Performing Arts, Visual Arts & Sports Science (ART-SPO)",
+          strand: "Strand 5.0: Exercise Physiology, Music Theory & Theatre Production",
+          summary: "Cardiorespiratory endurance, nutrition for athletes, African rhythm/harmony, and stagecraft.",
+          notes: "1. SPORTS SCIENCE & PHYSIOLOGY:\n• Energy Systems: ATP-PC system (explosive 0–10 sec sprints), Lactic Acid system (high-intensity 30–90 sec), Aerobic system (long-distance endurance using oxygen).\n• Injury Prevention: Dynamic warm-up, progressive overload, hydration, and cool-down stretching.\n\n2. PERFORMING & VISUAL ARTS:\n• Elements of Design: Line, shape, form, space, texture, value, and colour.\n• African Theatre & Music: Call-and-response vocal structure, polyrhythms, costume symbolism, and community storytelling.",
+          example: "Worked Example: Kenyan marathon runners rely primarily on the aerobic energy system and high VO2 max capacity.",
+          selfCheck: "Self-Check: Which energy system fuels a 100-metre sprint? (Answer: The ATP-PC / anaerobic alactic system)"
+        }
+      ]
+    };
+
+    /* FULL SECTION A & SECTION B NATIONAL EXAMS WITH OFFICIAL MARKING SCHEMES (FREE) */
+    const ASSESSMENTS = [
+      {
+        id: "exam-jss-1",
+        level: "Junior School (KJSEA National Standard)",
+        title: "KJSEA Integrated Mathematics & Science — Full Paper (Section A & B)",
+        duration: "60 Mins",
+        totalMarks: 50,
+        sectionA: [
+          { q: "A1. Evaluate: (−36) ÷ (−9) + (−4) × 3", opts: ["−8", "16", "−16", "8"], ans: 0, exp: "(−36)÷(−9) = +4; (−4)×3 = −12; 4 + (−12) = −8." },
+          { q: "A2. Convert 37°C into Kelvin (SI unit of thermodynamic temperature).", opts: ["248 K", "310 K", "273 K", "337 K"], ans: 1, exp: "K = °C + 273 = 37 + 273 = 310 K." },
+          { q: "A3. Which method best separates ethanol (b.p. 78°C) from water (b.p. 100°C)?", opts: ["Filtration", "Fractional distillation", "Decantation", "Sublimation"], ans: 1, exp: "Miscible liquids with close boiling points are separated by fractional distillation." },
+          { q: "A4. Solve for x: 4(2x − 3) = 2x + 18", opts: ["x = 3", "x = 5", "x = 6", "x = 15"], ans: 1, exp: "8x − 12 = 2x + 18 → 6x = 30 → x = 5." },
+          { q: "A5. On a 1:50,000 map, a distance of 4 cm represents what actual ground distance?", opts: ["0.5 km", "2.0 km", "4.0 km", "20.0 km"], ans: 1, exp: "1 cm = 0.5 km, so 4 cm × 0.5 km = 2.0 km." }
+        ],
+        sectionB: [
+          {
+            q: "B1. Commercial Arithmetic (10 Marks): Amina bought 50 exercise books at KSh 40 each and sold all of them for KSh 2,500. Calculate (a) her total buying price, (b) her profit, and (c) her percentage profit.",
+            marks: 10,
+            keywords: ["2000", "2,000", "500", "25%"],
+            scheme: "Marking Scheme B1 (10 Marks):\n• (a) Buying Price = 50 × KSh 40 = KSh 2,000 [3 Marks: M1, A2]\n• (b) Profit = Selling Price − Buying Price = 2,500 − 2,000 = KSh 500 [3 Marks: M1, A2]\n• (c) Percentage Profit = (500 ÷ 2,000) × 100% = 25% [4 Marks: M2, A2]"
+          },
+          {
+            q: "B2. Integrated Science Practical (10 Marks): Outline the four sequential laboratory steps used to separate a dry mixture of iron filings, common salt (sodium chloride), and sand.",
+            marks: 10,
+            keywords: ["magnet", "water", "filter", "evaporat"],
+            scheme: "Marking Scheme B2 (10 Marks):\n• Step 1 (Magnetism): Pass a bar magnet over the mixture to attract and remove iron filings [2.5 Marks].\n• Step 2 (Dissolution): Add warm water to the remaining salt-sand mixture and stir until all common salt dissolves [2.5 Marks].\n• Step 3 (Filtration): Filter the mixture; sand remains on the filter paper as residue while salt solution passes through as filtrate [2.5 Marks].\n• Step 4 (Evaporation): Heat the salt filtrate gently in an evaporating dish to evaporate water and recover dry salt crystals [2.5 Marks]."
+          }
+        ]
+      },
+      {
+        id: "exam-sss-1",
+        level: "Senior School (National Mock — STEM & Humanities)",
+        title: "Senior School National Assessment — Full Paper (Section A & B)",
+        duration: "75 Mins",
+        totalMarks: 60,
+        sectionA: [
+          { q: "A1. Find dy/dx when y = 3x³ − 5x + 7", opts: ["9x² − 5", "3x² − 5", "9x³ − 5", "6x² − 5"], ans: 0, exp: "Using power rule: d/dx(3x³) = 9x², d/dx(−5x) = −5, d/dx(7) = 0." },
+          { q: "A2. Calculate the molarity of 0.5 moles NaOH dissolved in 250 cm³ of solution.", opts: ["0.5 M", "1.0 M", "2.0 M", "4.0 M"], ans: 2, exp: "250 cm³ = 0.25 dm³; Molarity = 0.5 ÷ 0.25 = 2.0 M." },
+          { q: "A3. Attributing human qualities to inanimate objects in poetry is called:", opts: ["Hyperbole", "Personification", "Alliteration", "Irony"], ans: 1, exp: "Personification gives human actions or traits to non-human entities." },
+          { q: "A4. Find the determinant of matrix [[4, 3], [2, 5]].", opts: ["14", "26", "20", "6"], ans: 0, exp: "det = (4 × 5) − (3 × 2) = 20 − 6 = 14." },
+          { q: "A5. Which arm of the Kenyan government interprets laws and the Constitution?", opts: ["Legislature", "Executive", "Judiciary", "County Assembly"], ans: 2, exp: "The Judiciary interprets laws and adjudicates disputes." }
+        ],
+        sectionB: [
+          {
+            q: "B1. Calculus Application (15 Marks): A curve has the equation y = x³ − 6x² + 9x + 2. (a) Find the gradient function dy/dx. (b) Determine the x-coordinates of the stationary points where dy/dx = 0.",
+            marks: 15,
+            keywords: ["3x", "12x", "9", "1", "3"],
+            scheme: "Marking Scheme B1 (15 Marks):\n• (a) dy/dx = 3x² − 12x + 9 [6 Marks: 2 marks per differentiated term]\n• (b) Set 3x² − 12x + 9 = 0 → Divide by 3: x² − 4x + 3 = 0 [3 Marks]\n• Factorize: (x − 1)(x − 3) = 0 → Stationary points at x = 1 and x = 3 [6 Marks: M3, A3]"
+          },
+          {
+            q: "B2. Governance & Literature Synthesis (15 Marks): State three functions of County Governments under the Constitution of Kenya 2010 and explain how education promotes national cohesion.",
+            marks: 15,
+            keywords: ["county", "service", "health", "agriculture", "cohesion", "unity"],
+            scheme: "Marking Scheme B2 (15 Marks):\n• County Functions (3 × 3 = 9 Marks): Provision of county healthcare facilities, pre-primary education & village polytechnics, county agriculture, local transport/roads, and trade licensing.\n• Role of Education in Cohesion (6 Marks): Brings learners from diverse counties together, teaches national values (Article 10), and equips youth with shared problem-solving skills."
+          }
+        ]
+      }
+    ];
+
+    /* SECURE SUPABASE AUTHENTICATION */
+    function setAuthMode(mode) {
+      authMode = mode;
+      const signup = mode === "signup";
+      document.getElementById("signupNameWrap").classList.toggle("hidden", !signup);
+      document.getElementById("gateName").required = signup;
+      document.getElementById("gatePasscode").autocomplete = signup ? "new-password" : "current-password";
+      document.getElementById("authSubmitButton").textContent = signup ? "Create Learner Account" : "Sign In to Learn.All";
+      document.getElementById("authLoginTab").className = signup ? "flex-1 py-2 rounded-lg text-xs font-extrabold text-slate-600" : "flex-1 py-2 rounded-lg text-xs font-extrabold bg-white shadow text-emerald-700";
+      document.getElementById("authSignupTab").className = signup ? "flex-1 py-2 rounded-lg text-xs font-extrabold bg-white shadow text-emerald-700" : "flex-1 py-2 rounded-lg text-xs font-extrabold text-slate-600";
+      document.getElementById("gateError").classList.add("hidden");
+    }
+
+    async function handleMandatoryAuth(e) {
+      e.preventDefault();
+      const email = document.getElementById("gateEmail").value.trim().toLowerCase();
+      const password = document.getElementById("gatePasscode").value;
+      const name = document.getElementById("gateName").value.trim();
+      const err = document.getElementById("gateError");
+      const submit = document.getElementById("authSubmitButton");
+      err.classList.add("hidden");
+      submit.disabled = true;
+      submit.textContent = "Please wait…";
+      try {
+        if (authMode === "signup") {
+          if (!name) throw new Error("Please enter your full name.");
+          const { data, error } = await supabase.auth.signUp({
+            email, password,
+            options: { data: { display_name: name }, emailRedirectTo: window.location.origin }
+          });
+          if (error) throw error;
+          if (!data.session) {
+            err.textContent = "Account created. Check your email to confirm your address, then return here to sign in.";
+            err.classList.remove("hidden");
+            return;
+          }
+          await loadAuthenticatedUser(data.user);
+          showToast("Welcome to Learn.All, " + name + "!");
+        } else {
+          const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          await loadAuthenticatedUser(data.user);
+          showToast("Welcome back, " + STATE.user.name + "!");
+        }
+      } catch (error) {
+        err.textContent = error.message || "Unable to authenticate. Please try again.";
+        err.classList.remove("hidden");
+      } finally {
+        submit.disabled = false;
+        submit.textContent = authMode === "signup" ? "Create Learner Account" : "Sign In to Learn.All";
+      }
+    }
+
+    async function loadAuthenticatedUser(authUser) {
+      const { data: profile, error } = await supabase.from("profiles")
+        .select("id, display_name, role").eq("id", authUser.id).single();
+      if (error) throw error;
+      const roleNames = { learner: "Learner", teacher: "Teacher", admin: "Administrator" };
+      STATE.user = {
+        id: authUser.id,
+        name: profile.display_name || authUser.user_metadata?.display_name || "Learner",
+        email: authUser.email,
+        role: roleNames[profile.role] || "Learner",
+        accessRole: profile.role
+      };
+      STATE.adminAuthenticated = profile.role === "admin";
+      unlockMainApp();
+      await Promise.all([loadTeacherApplicationStatus(), loadSharedContent(), loadLearnerProgress(), loadMyBookings()]);
+      if (STATE.adminAuthenticated) {
+        loadPendingTeacherApplications();
+        document.getElementById("adminGate").classList.add("hidden");
+        document.getElementById("adminDashboard").classList.remove("hidden");
+      }
+    }
+
+    function unlockMainApp() {
+      if (!STATE.user) return;
+      document.getElementById("mandatoryAuthGate").classList.add("hidden");
+      document.getElementById("mainAppShell").classList.remove("hidden");
+      renderUserBadge();
+    }
+
+    async function logoutUser() {
+      const { error } = await supabase.auth.signOut();
+      if (error) { showToast("Could not sign out. Please try again."); return; }
+      STATE.user = null;
+      STATE.adminAuthenticated = false;
+      document.getElementById("mainAppShell").classList.add("hidden");
+      document.getElementById("mandatoryAuthGate").classList.remove("hidden");
+      document.getElementById("adminDashboard").classList.add("hidden");
+      document.getElementById("adminGate").classList.remove("hidden");
+      showToast("Signed out securely.");
+    }
+
+    function isTeacherRole() {
+      return !!(STATE.user && (STATE.user.accessRole === "teacher" || STATE.user.accessRole === "admin"));
+    }
+
+    function applyRoleClassroomPermissions() {
+      const teacher = isTeacherRole();
+      const roleBadge = document.getElementById("rolePermBadge");
+      const policyText = document.getElementById("cameraPolicyText");
+      const camBtn = document.getElementById("camBtn");
+      const micBtn = document.getElementById("studentMicBtn");
+      const handBtn = document.getElementById("raiseHandBtn");
+      const shareBtn = document.getElementById("screenShareBtn");
+      const lockCamBtn = document.getElementById("teacherLockCamBtn");
+      const muteAllBtn = document.getElementById("teacherMuteAllBtn");
+      if (!roleBadge || !policyText) return;
+
+      if (teacher) {
+        roleBadge.textContent = "Teacher Studio Host";
+        roleBadge.className = "px-2.5 py-1 rounded-lg bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[11px] font-extrabold";
+        policyText.innerHTML = "<strong>Teacher / Tutor Camera Controls Active:</strong> Full broadcast camera & mic, screen share, and classroom student-camera moderation unlocked.";
+        camBtn.disabled = false;
+        camBtn.classList.remove("opacity-50", "cursor-not-allowed");
+        camBtn.textContent = mediaStream ? "Stop Broadcast Cam & Mic" : "Start Broadcast Cam & Mic";
+        micBtn.classList.add("hidden");
+        handBtn.classList.add("hidden");
+        shareBtn.classList.remove("hidden");
+        lockCamBtn.classList.remove("hidden");
+        muteAllBtn.classList.remove("hidden");
+        lockCamBtn.textContent = STATE.studentCamAllowed ? "Student Cams: Allowed" : "Student Cams: Locked";
+      } else {
+        const roleLabel = (STATE.user && STATE.user.role) ? STATE.user.role : "Learner";
+        roleBadge.textContent = "Student Camera Mode";
+        roleBadge.className = "px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-200 text-[11px] font-extrabold";
+        shareBtn.classList.add("hidden");
+        lockCamBtn.classList.add("hidden");
+        muteAllBtn.classList.add("hidden");
+        micBtn.classList.remove("hidden");
+        handBtn.classList.remove("hidden");
+        micBtn.textContent = STATE.studentMicMuted ? "Mic: Muted (Push-to-Talk)" : "Mic: Live";
+
+        if (!STATE.studentCamAllowed) {
+          policyText.innerHTML = "<strong>Student Camera Locked by Teacher (" + roleLabel + "):</strong> View-only live stream active. Raise hand to request floor.";
+          camBtn.disabled = true;
+          camBtn.classList.add("opacity-50", "cursor-not-allowed");
+          camBtn.textContent = "Student Cam Locked";
+        } else {
+          policyText.innerHTML = "<strong>Student Camera Permissions (" + roleLabel + "):</strong> Video-only participation camera enabled (audio defaults muted on join; screen share reserved for Teachers).";
+          camBtn.disabled = false;
+          camBtn.classList.remove("opacity-50", "cursor-not-allowed");
+          camBtn.textContent = mediaStream ? "Stop Student Camera" : "Join with Student Camera";
+        }
+      }
+    }
+
+    function toggleStudentCamLock() {
+      if (!isTeacherRole()) return;
+      STATE.studentCamAllowed = !STATE.studentCamAllowed;
+      applyRoleClassroomPermissions();
+      showToast(STATE.studentCamAllowed ? "Student participation cameras enabled." : "Student cameras locked by Teacher.");
+    }
+
+    function muteAllStudents() {
+      if (!isTeacherRole()) return;
+      STATE.studentMicMuted = true;
+      showToast("All student microphones muted for lecture mode.");
+    }
+
+    function toggleStudentMic() {
+      STATE.studentMicMuted = !STATE.studentMicMuted;
+      if (mediaStream) {
+        mediaStream.getAudioTracks().forEach(t => { t.enabled = !STATE.studentMicMuted; });
+      }
+      applyRoleClassroomPermissions();
+      showToast(STATE.studentMicMuted ? "Student microphone muted." : "Student microphone unmuted.");
+    }
+
+    function toggleRaiseHand() {
+      STATE.handRaised = !STATE.handRaised;
+      const tag = document.getElementById("handStatusTag");
+      const btn = document.getElementById("raiseHandBtn");
+      if (tag) tag.classList.toggle("hidden", !STATE.handRaised);
+      if (btn) btn.textContent = STATE.handRaised ? "Lower Hand" : "Raise Hand";
+      showToast(STATE.handRaised ? "Hand raised! Teacher notified." : "Hand lowered.");
+    }
+
+    function renderUserBadge() {
+      if (!STATE.user) return;
+      const badge = document.getElementById("headerUserBadge");
+      const box = document.getElementById("activeProfileBox");
+      const camSummary = isTeacherRole()
+        ? "Teacher Host (Full Broadcast Camera, Screen Share & Student Cam Controls)"
+        : "Student Participant (Video Camera Enabled, Mic Muted on Join, Raise-Hand Active)";
+      badge.textContent = STATE.user.name + " • " + STATE.user.role;
+      if (box) {
+        box.innerHTML =
+          "<div><strong>Full Name:</strong> " + escapeHtml(STATE.user.name) + "</div>" +
+          "<div><strong>Email:</strong> " + escapeHtml(STATE.user.email) + "</div>" +
+          "<div><strong>Role:</strong> " + escapeHtml(STATE.user.role) + "</div>" +
+          "<div><strong>Live Camera Permissions:</strong> " + camSummary + "</div>" +
+          "<div><strong>Access Status:</strong> Full Core Access Active (Free)</div>";
+      }
+      const regName = document.getElementById("regName");
+      if (regName) regName.value = STATE.user.name;
+      applyRoleClassroomPermissions();
+    }
+
+    async function loadTeacherApplicationStatus() {
+      if (!STATE.user) return;
+      const statusBox = document.getElementById("teacherApplicationStatus");
+      const applyButton = document.getElementById("teacherApplyButton");
+      if (STATE.user.accessRole === "teacher" || STATE.user.accessRole === "admin") {
+        if (statusBox) statusBox.textContent = "Teacher permissions are active on this account.";
+        if (applyButton) applyButton.classList.add("hidden");
+        return;
+      }
+      const { data, error } = await supabase.from("teacher_applications")
+        .select("status, created_at").eq("user_id", STATE.user.id)
+        .order("created_at", { ascending: false }).limit(1);
+      if (error) { if (statusBox) statusBox.textContent = "Could not load application status."; return; }
+      if (data && data.length) {
+        const status = data[0].status;
+        if (statusBox) statusBox.textContent = "Latest application status: " + status.charAt(0).toUpperCase() + status.slice(1) + ".";
+        if (applyButton) applyButton.classList.toggle("hidden", status === "pending" || status === "approved");
+      }
+    }
+
+    async function submitTeacherApplication() {
+      if (!STATE.user) return;
+      const qualifications = document.getElementById("teacherQualifications").value.trim();
+      const experience = document.getElementById("teacherExperience").value.trim();
+      if (qualifications.length < 10) { showToast("Please provide your qualifications (at least 10 characters)."); return; }
+      const button = document.getElementById("teacherApplyButton");
+      button.disabled = true; button.textContent = "Submitting…";
+      const { error } = await supabase.from("teacher_applications").insert({
+        user_id: STATE.user.id, qualifications, experience: experience || null
+      });
+      button.disabled = false; button.textContent = "Submit Teacher Application";
+      if (error) { showToast("Application failed: " + error.message); return; }
+      document.getElementById("teacherApplicationStatus").textContent = "Application submitted. Your account remains a learner account until an administrator approves it.";
+      button.classList.add("hidden");
+      showToast("Teacher application submitted for review.");
+    }
+
+    async function updateProfileFromTab() {
+      const name = document.getElementById("regName").value.trim();
+      if (!name || !STATE.user) { showToast("Enter a valid full name."); return; }
+      const { error } = await supabase.from("profiles").update({ display_name: name }).eq("id", STATE.user.id);
+      if (error) { showToast("Profile update failed: " + error.message); return; }
+      STATE.user.name = name;
+      renderUserBadge();
+      showToast("Profile updated successfully.");
+    }
+
+    /* HIDDEN ADMIN STUDIO TRIGGER (Tapping Logo 5 Times) */
+    function handleLogoTap() {
+      logoTapCount++;
+      clearTimeout(logoTapTimer);
+      logoTapTimer = setTimeout(() => { logoTapCount = 0; }, 2200);
+
+      if (logoTapCount >= 5) {
+        logoTapCount = 0;
+        if (!STATE.user || STATE.user.accessRole !== "admin") {
+          showToast("Administrator access only.");
+          return;
+        }
+        switchSection("admin");
+        verifyAdmin();
+      } else {
+        switchSection("curriculum");
+      }
+    }
+
+    function switchSection(name) {
+      document.querySelectorAll(".app-section").forEach(s => s.classList.add("hidden"));
+      const target = document.getElementById("sec-" + name);
+      if (target) target.classList.remove("hidden");
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        if (btn.dataset.nav === name) {
+          btn.classList.add("tab-active");
+          btn.classList.remove("bg-slate-100", "text-slate-700");
+        } else {
+          btn.classList.remove("tab-active");
+        }
+      });
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 3200);
+    }
+
+    function copyText(text, label) {
+      if (navigator.clipboard) navigator.clipboard.writeText(text);
+      showToast(label || "Copied!");
+    }
+
+    /* EXPANDED KICD STUDY NOTES */
+    function setSchoolLevel(lvl) {
+      STATE.level = lvl;
+      STATE.pathwayFilter = "ALL";
+      document.getElementById("lvl-junior").className = lvl === "Junior"
+        ? "px-4 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs"
+        : "px-4 py-1.5 rounded-lg text-xs font-bold text-slate-600";
+      document.getElementById("lvl-senior").className = lvl === "Senior"
+        ? "px-4 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs"
+        : "px-4 py-1.5 rounded-lg text-xs font-bold text-slate-600";
+      document.getElementById("lessonDetailCard").classList.add("hidden");
+      renderCurriculum();
+    }
+
+    function setPathwayFilter(pw) {
+      STATE.pathwayFilter = pw;
+      renderCurriculum();
+    }
+
+    function renderCurriculum() {
+      const items = CURRICULUM_DATA[STATE.level];
+      const pathways = ["ALL", ...Array.from(new Set(items.map(i => i.pathway)))];
+      document.getElementById("pathwayFilterBar").innerHTML = pathways.map(pw =>
+        '<button onclick="setPathwayFilter(&quot;' + pw + '&quot;)" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ' +
+        (STATE.pathwayFilter === pw ? "bg-emerald-600 text-white" : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100") +
+        '">' + (pw === "ALL" ? "All " + STATE.level + " Subjects" : pw) + '</button>'
+      ).join("");
+
+      const filtered = STATE.pathwayFilter === "ALL" ? items : items.filter(i => i.pathway === STATE.pathwayFilter);
+      document.getElementById("curriculumGrid").innerHTML = filtered.map(c => {
+        const realIdx = items.indexOf(c);
+        return '<div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between shadow-2xs hover:border-emerald-400 transition">' +
+          '<div>' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<span class="text-[11px] font-bold text-emerald-700 uppercase">' + c.pathway + '</span>' +
+              '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800">Free KICD Notes</span>' +
+            '</div>' +
+            '<h3 class="text-lg font-extrabold text-slate-900 mt-1">' + c.subject + '</h3>' +
+            '<p class="text-[11px] font-semibold text-slate-500 mt-0.5">' + c.strand + '</p>' +
+            '<p class="text-xs text-slate-600 mt-2 leading-relaxed">' + c.summary + '</p>' +
+          '</div>' +
+          '<button onclick="openLessonNote(' + realIdx + ')" class="mt-4 w-full py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-900 hover:text-white text-xs font-extrabold transition">Read Full KICD Notes & Worked Examples</button>' +
+        '</div>';
+      }).join("");
+    }
+
+    let ACTIVE_LESSON_KEY = null;
+    let ACTIVE_LESSON_PROGRESS = { scrolled_to_end: false, checked_items: [] };
+
+    async function saveLessonProgress() {
+      if (!STATE.user || !ACTIVE_LESSON_KEY) return;
+      const reviewed = ACTIVE_LESSON_PROGRESS.checked_items.includes("strand-reviewed");
+      const completed = !!ACTIVE_LESSON_PROGRESS.scrolled_to_end && reviewed;
+      const { error } = await supabase.from("learner_progress").upsert({
+        user_id: STATE.user.id, item_type: "lesson", item_key: ACTIVE_LESSON_KEY,
+        completed, scrolled_to_end: !!ACTIVE_LESSON_PROGRESS.scrolled_to_end,
+        checked_items: ACTIVE_LESSON_PROGRESS.checked_items, updated_at: new Date().toISOString()
+      }, { onConflict: "user_id,item_type,item_key" });
+      if (error) showToast("Progress could not be saved: " + error.message);
+      await loadLearnerProgress();
+    }
+
+    async function markLessonReviewed(checked) {
+      ACTIVE_LESSON_PROGRESS.checked_items = checked ? ["strand-reviewed"] : [];
+      await saveLessonProgress();
+      updateLessonProgressMessage();
+    }
+
+    async function trackLessonScroll() {
+      const panel = document.getElementById("lessonNotesContent");
+      if (!panel || ACTIVE_LESSON_PROGRESS.scrolled_to_end) return;
+      if (panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 12) {
+        ACTIVE_LESSON_PROGRESS.scrolled_to_end = true;
+        await saveLessonProgress();
+        updateLessonProgressMessage();
+      }
+    }
+
+    function updateLessonProgressMessage() {
+      const done = ACTIVE_LESSON_PROGRESS.scrolled_to_end && ACTIVE_LESSON_PROGRESS.checked_items.includes("strand-reviewed");
+      const msg = document.getElementById("lessonProgressMessage");
+      if (msg) msg.textContent = done ? "Completed — your notes review is saved to your learner account." : "To complete this lesson, read to the bottom of the notes and confirm that you have reviewed the strand/substrand content.";
+    }
+
+    async function loadLearnerProgress() {
+      const box = document.getElementById("learnerProgressSummary");
+      if (!STATE.user) { if (box) box.textContent = "Sign in to save your learning progress across devices."; return; }
+      const { data, error } = await supabase.from("learner_progress").select("item_type,completed,score,max_score").eq("user_id", STATE.user.id);
+      if (error) { if (box) box.textContent = "Progress tracking is temporarily unavailable."; return; }
+      const rows = data || [];
+      const completed = rows.filter(x => x.completed).length;
+      const exams = rows.filter(x => x.item_type === "exam" && x.score !== null);
+      const avg = exams.length ? Math.round(exams.reduce((sum,x)=>sum + (Number(x.score)/Math.max(1,Number(x.max_score)||1))*100,0)/exams.length) : null;
+      if (box) box.textContent = "Your saved learning progress: " + completed + " completed learning items" + (avg === null ? " • No exam results saved yet." : " • Average recorded exam score: " + avg + "%. ");
+    }
+
+    async function openLessonNote(idx) {
+      const item = CURRICULUM_DATA[STATE.level][idx];
+      ACTIVE_LESSON_KEY = STATE.level + ":" + idx + ":" + item.subject;
+      ACTIVE_LESSON_PROGRESS = { scrolled_to_end: false, checked_items: [] };
+      if (STATE.user) {
+        const { data } = await supabase.from("learner_progress").select("scrolled_to_end,checked_items")
+          .eq("user_id", STATE.user.id).eq("item_type", "lesson").eq("item_key", ACTIVE_LESSON_KEY).maybeSingle();
+        if (data) ACTIVE_LESSON_PROGRESS = { scrolled_to_end: !!data.scrolled_to_end, checked_items: Array.isArray(data.checked_items) ? data.checked_items : [] };
+      }
+      const box = document.getElementById("lessonDetailCard");
+      box.classList.remove("hidden");
+      box.innerHTML =
+        '<div class="flex items-start justify-between border-b border-slate-200 pb-3 gap-3">' +
+          '<div>' +
+            '<span class="text-xs font-extrabold text-emerald-700 uppercase">' + item.pathway + ' • ' + item.strand + '</span>' +
+            '<h3 class="text-xl font-extrabold text-slate-900 mt-0.5">' + item.subject + '</h3>' +
+          '</div>' +
+          '<button onclick="document.getElementById(&quot;lessonDetailCard&quot;).classList.add(&quot;hidden&quot;)" class="px-3 py-1 rounded-lg bg-slate-100 text-xs font-bold text-slate-700">Close Notes</button>' +
+        '</div>' +
+        '<div id="lessonNotesContent" onscroll="trackLessonScroll()" class="max-h-96 overflow-y-auto text-xs sm:text-sm text-slate-800 whitespace-pre-line leading-relaxed bg-slate-50 p-4 sm:p-5 rounded-xl border border-slate-200">' + item.notes + '</div>' +
+        '<div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 whitespace-pre-line"><strong>Worked Examples:</strong>\n' + item.example + '</div>' +
+        '<div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 font-semibold">' + item.selfCheck + '</div>' +
+        '<label class="flex items-start gap-2 p-3 rounded-xl border border-slate-200 text-xs text-slate-700"><input id="lessonReviewedCheck" type="checkbox" ' + (ACTIVE_LESSON_PROGRESS.checked_items.includes("strand-reviewed") ? "checked" : "") + ' onchange="markLessonReviewed(this.checked)" class="mt-0.5"/><span>I have reviewed the strand and all the notes/substrand content shown for this lesson.</span></label>' +
+        '<p id="lessonProgressMessage" class="text-xs font-bold text-emerald-800"></p>';
+      const notesPanel = document.getElementById("lessonNotesContent");
+      if (notesPanel && notesPanel.scrollHeight <= notesPanel.clientHeight + 2) {
+        ACTIVE_LESSON_PROGRESS.scrolled_to_end = true;
+      }
+      updateLessonProgressMessage();
+      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    /* KICD TIMETABLE & LIVE CLASSROOM */
+    function filterTimetable(lvl) {
+      STATE.ttFilter = lvl;
+      document.querySelectorAll(".tt-filter").forEach(btn => {
+        btn.className = btn.dataset.tt === lvl
+          ? "tt-filter px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs"
+          : "tt-filter px-3 py-1 rounded-lg text-xs font-bold text-slate-600";
+      });
+      renderTimetable();
+    }
+
+    function renderTimetable() {
+      const list = STATE.ttFilter === "ALL" ? TIMETABLE_DATA : TIMETABLE_DATA.filter(t => t.level === STATE.ttFilter);
+      document.getElementById("timetableBody").innerHTML = list.map((row, i) =>
+        '<tr class="hover:bg-slate-50">' +
+          '<td class="py-3 px-3 font-bold text-slate-900 whitespace-nowrap">' + row.day + '</td>' +
+          '<td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[11px]">' + row.pathway + '</span></td>' +
+          '<td class="py-3 px-3 font-semibold text-slate-800">' + row.subject + '</td>' +
+          '<td class="py-3 px-3 text-slate-600">' + row.tutor + '</td>' +
+          '<td class="py-3 px-3"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold text-[11px]">Free KICD Live</span></td>' +
+          '<td class="py-3 px-3 text-right"><button onclick="joinScheduledClass(' + i + ')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] transition">Join Live Class</button></td>' +
+        '</tr>'
+      ).join("");
+    }
+
+    function joinScheduledClass(idx) {
+      const list = STATE.ttFilter === "ALL" ? TIMETABLE_DATA : TIMETABLE_DATA.filter(t => t.level === STATE.ttFilter);
+      const cls = list[idx];
+      if (!cls) return;
+      document.getElementById("activeLiveClassLabel").textContent = "LIVE KICD SESSION • " + cls.day;
+      document.getElementById("liveStreamTopic").textContent = cls.subject + " (" + cls.tutor + ")";
+      writeTopicOnWhiteboard(cls.subject);
+      showToast("Joined free live class: " + cls.subject);
+    }
+
+    function writeTopicOnWhiteboard(title) {
+      const canvas = document.getElementById("whiteboard");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#065f46";
+      ctx.font = "bold 12px sans-serif";
+      ctx.fillText("KICD Live Board: " + title.slice(0, 38), 10, 22);
+      ctx.strokeStyle = "#059669";
+    }
+
+    /* FULL SECTION A & SECTION B NATIONAL EXAMS + MARKING SCHEMES (FREE) */
+    function renderAssessments() {
+      document.getElementById("assessmentsGrid").innerHTML = ASSESSMENTS.map((ex, idx) =>
+        '<div class="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between space-y-4 shadow-2xs">' +
+          '<div>' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<span class="text-xs font-extrabold text-emerald-700 uppercase">' + ex.level + '</span>' +
+              '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">100% Free • Section A & B</span>' +
+            '</div>' +
+            '<h3 class="text-lg font-extrabold text-slate-900 mt-1.5">' + ex.title + '</h3>' +
+            '<p class="text-xs text-slate-600 mt-1">Duration: ' + ex.duration + ' • Total Marks: ' + ex.totalMarks + ' • Section A (MCQ) + Section B (Structured) + Practice Marking Guide</p>' +
+          '</div>' +
+          '<button onclick="startExam(' + idx + ')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition">Start Full National Exam (Free)</button>' +
+        '</div>'
+      ).join("");
+    }
+
+    function startExam(idx) {
+      const ex = ASSESSMENTS[idx];
+      const runner = document.getElementById("examRunner");
+      runner.classList.remove("hidden");
+
+      const secAHtml = ex.sectionA.map((q, qi) =>
+        '<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">' +
+          '<div class="text-sm font-bold text-slate-900">' + q.q + '</div>' +
+          '<div class="grid sm:grid-cols-2 gap-2">' +
+            q.opts.map((opt, oi) =>
+              '<label class="flex items-center gap-2 p-2.5 rounded-lg bg-white border border-slate-200 text-xs cursor-pointer hover:border-emerald-500">' +
+                '<input type="radio" name="secA_' + qi + '" value="' + oi + '" />' +
+                '<span>' + opt + '</span>' +
+              '</label>'
+            ).join("") +
+          '</div>' +
+          '<div id="secA_scheme_' + qi + '" class="hidden mt-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-950 font-semibold"></div>' +
+        '</div>'
+      ).join("");
+
+      const secBHtml = ex.sectionB.map((q, bi) =>
+        '<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">' +
+          '<div class="text-sm font-bold text-slate-900">' + q.q + '</div>' +
+          '<textarea id="secB_ans_' + bi + '" rows="3" placeholder="Write your structured working and final answer here..." class="w-full p-3 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:border-emerald-600"></textarea>' +
+          '<div id="secB_scheme_' + bi + '" class="hidden mt-2 p-3.5 rounded-xl bg-emerald-50 border border-emerald-300 text-xs text-emerald-950 whitespace-pre-line font-medium">' + q.scheme + '</div>' +
+        '</div>'
+      ).join("");
+
+      runner.innerHTML =
+        '<div class="flex flex-wrap items-center justify-between border-b border-slate-200 pb-3 gap-2">' +
+          '<div>' +
+            '<span class="text-xs font-extrabold text-emerald-700 uppercase">' + ex.level + '</span>' +
+            '<h3 class="text-lg font-extrabold text-slate-900">' + ex.title + '</h3>' +
+          '</div>' +
+          '<button onclick="document.getElementById(&quot;examRunner&quot;).classList.add(&quot;hidden&quot;)" class="px-3 py-1 rounded-lg bg-slate-100 text-xs font-bold text-slate-700">Close Exam</button>' +
+        '</div>' +
+        '<div class="space-y-3"><h4 class="text-sm font-extrabold text-slate-900 uppercase tracking-wide">Section A: Objective Multiple Choice</h4>' + secAHtml + '</div>' +
+        '<div class="space-y-3"><h4 class="text-sm font-extrabold text-slate-900 uppercase tracking-wide">Section B: Structured & Applied Questions</h4>' + secBHtml + '</div>' +
+        '<div class="flex flex-wrap gap-3">' +
+          '<button onclick="gradeExam(' + idx + ')" class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-sm">Submit Exam & Reveal Official Marking Scheme</button>' +
+        '</div>' +
+        '<div id="examResultBox" class="hidden p-4 rounded-xl bg-slate-900 text-white text-xs space-y-1"></div>';
+
+      runner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function gradeExam(idx) {
+      const ex = ASSESSMENTS[idx];
+      let secAScore = 0;
+      ex.sectionA.forEach((q, qi) => {
+        const picked = document.querySelector('input[name="secA_' + qi + '"]:checked');
+        const correct = picked && Number(picked.value) === q.ans;
+        if (correct) secAScore++;
+        const schemeBox = document.getElementById("secA_scheme_" + qi);
+        schemeBox.classList.remove("hidden");
+        schemeBox.textContent = (correct ? "✓ Correct! " : "✗ Answer: " + q.opts[q.ans] + ". ") + q.exp;
+      });
+
+      let secBMarks = 0;
+      let secBTotal = 0;
+      ex.sectionB.forEach((q, bi) => {
+        secBTotal += q.marks;
+        const ansText = (document.getElementById("secB_ans_" + bi).value || "").toLowerCase();
+        const hits = q.keywords.filter(kw => ansText.includes(kw.toLowerCase())).length;
+        const earned = ansText.trim().length < 5 ? 0 : Math.min(q.marks, Math.round((hits / Math.max(1, Math.min(3, q.keywords.length))) * q.marks));
+        secBMarks += earned;
+        document.getElementById("secB_scheme_" + bi).classList.remove("hidden");
+      });
+
+      const secAMarks = secAScore * 6;
+      const totalEarned = secAMarks + secBMarks;
+      const maxTotal = (ex.sectionA.length * 6) + secBTotal;
+      const pct = Math.round((totalEarned / maxTotal) * 100);
+      const band = pct >= 80 ? "Exceeding Expectations (EE)" : pct >= 60 ? "Meeting Expectations (ME)" : pct >= 40 ? "Approaching Expectations (AE)" : "Below Expectations (BE)";
+
+      const resBox = document.getElementById("examResultBox");
+      resBox.classList.remove("hidden");
+      resBox.innerHTML =
+        '<div class="text-sm font-extrabold text-emerald-400">Practice Exam Result & CBC Rubric Band</div>' +
+        '<div>Section A Score: ' + secAScore + '/' + ex.sectionA.length + ' (' + secAMarks + ' marks) | Section B Score: ' + secBMarks + '/' + secBTotal + ' marks</div>' +
+        '<div class="text-sm font-extrabold mt-1">Total: ' + totalEarned + '/' + maxTotal + ' (' + pct + '%) — ' + band + '</div>' +
+        '<div class="text-[11px] text-slate-300 mt-1">Full Section A & Section B marking schemes are now displayed under every question above.</div>';
+      if (STATE.user) {
+        supabase.from("learner_progress").upsert({ user_id: STATE.user.id, item_type: "exam", item_key: ex.title, completed: true, score: totalEarned, max_score: maxTotal, updated_at: new Date().toISOString() }, { onConflict: "user_id,item_type,item_key" })
+          .then(({error}) => { if (error) showToast("Exam result could not be saved."); else loadLearnerProgress(); });
+      }
+    }
+
+    /* MEDIA HUB */
+    function renderMedia(filter = "all") {
+      const list = filter === "all" ? STATE.media : STATE.media.filter(m => m.type === filter);
+      document.getElementById("mediaGrid").innerHTML = list.map(m => {
+        const player = m.type === "video"
+          ? '<video controls class="w-full h-52 rounded-xl bg-black" src="' + escapeHtml(m.url) + '"></video>'
+          : '<div class="h-32 rounded-xl bg-gradient-to-r from-emerald-900 to-slate-800 flex flex-col items-center justify-center p-4 text-white"><span class="text-xs font-bold text-emerald-300 mb-2">Educational Audio Lesson • ' + escapeHtml(m.duration) + '</span><audio controls class="w-full" src="' + escapeHtml(m.url) + '"></audio></div>';
+        return '<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden"><div class="bg-slate-900 p-3">' + player + '</div><div class="p-5"><div class="flex items-center justify-between text-xs font-bold text-emerald-700"><span>' + escapeHtml(m.subject) + '</span><span class="uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700">' + escapeHtml(m.type) + ' • ' + escapeHtml(m.duration) + '</span></div><h3 class="text-base font-extrabold text-slate-900 mt-1">' + escapeHtml(m.title) + '</h3><p class="text-xs text-slate-600 mt-1.5">' + escapeHtml(m.desc) + '</p></div></div>';
+      }).join("");
+    }
+
+    function filterMedia(f) {
+      document.querySelectorAll(".media-filter").forEach(b => {
+        b.className = b.dataset.filter === f
+          ? "media-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white"
+          : "media-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700";
+      });
+      renderMedia(f);
+    }
+
+    /* LITERATURE & EXAM LIBRARY (All Free) */
+    function renderLibrary(filter = "all") {
+      const list = filter === "all" ? STATE.library : STATE.library.filter(item => item.kind === filter);
+      document.getElementById("libraryGrid").innerHTML = list.map(item => {
+        const badge = item.kind === "poem" ? "3-Stanza Poem" : item.kind === "story" ? "One-Page Story" : "Sample Exam + Marking Scheme";
+        return '<div class="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col justify-between">' +
+          '<div>' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">' + badge + '</span>' +
+              '<span class="text-[11px] text-slate-500">By ' + escapeHtml(item.author) + '</span>' +
+            '</div>' +
+            '<h3 class="text-base font-extrabold text-slate-900 mt-2">' + escapeHtml(item.title) + '</h3>' +
+            '<div class="mt-3 text-xs text-slate-700 whitespace-pre-line leading-relaxed">' + escapeHtml(item.body) + '</div>' +
+          '</div>' +
+          '<div class="mt-4 pt-2 border-t border-slate-100 text-[11px] font-bold text-emerald-700">Free Complete Access • Learn it here</div>' +
+        '</div>';
+      }).join("");
+    }
+
+    function filterLibrary(f) {
+      document.querySelectorAll(".lib-filter").forEach(b => {
+        b.className = b.dataset.filter === f
+          ? "lib-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white"
+          : "lib-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700";
+      });
+      renderLibrary(f);
+    }
+
+    /* BESPOKE KSH 150 LIVE LESSON BOOKING (M-PESA 0118866823) */
+    function initiateLessonBooking() {
+      const name = document.getElementById("bookName").value.trim() || (STATE.user && STATE.user.name) || "";
+      const level = document.getElementById("bookLevel").value;
+      const subject = document.getElementById("bookSubject").value;
+      const dt = document.getElementById("bookDateTime").value || "Custom Scheduled Slot";
+      const amount = Number(document.getElementById("bookTier").value) || 150;
+      if (!name) {
+        showToast("Please enter student name first.");
+        return;
+      }
+      openMpesaModal("Bespoke Live Lesson: " + subject + " (" + level + ")", amount, "booking", { name, level, subject, dt, amount });
+    }
+
+    function openMpesaModal(title, amount, kind, meta = null) {
+      STATE.pendingPayment = { title, amount, kind, meta };
+      document.getElementById("mpesaItemTitle").textContent = title;
+      document.getElementById("mpesaAmount").textContent = "KSh " + amount;
+      document.getElementById("mpesaModal").classList.remove("hidden");
+    }
+
+    function closeMpesaModal() {
+      document.getElementById("mpesaModal").classList.add("hidden");
+    }
+
+    async function confirmMpesaPayment() {
+      const phone = document.getElementById("payerPhone").value.trim();
+      const code = document.getElementById("mpesaCode").value.trim().toUpperCase();
+      if (!phone || code.length < 6) {
+        showToast("Enter your Safaricom phone number and valid M-Pesa confirmation code.");
+        return;
+      }
+      if (STATE.pendingPayment && STATE.pendingPayment.kind === "booking") {
+        if (!STATE.user) return showToast("Please sign in before submitting a booking.");
+        const meta = STATE.pendingPayment.meta;
+        const { data, error } = await supabase.from("lesson_bookings").insert({
+          user_id: STATE.user.id, learner_name: meta.name, level: meta.level, subject: meta.subject,
+          requested_at: meta.dt, amount_kes: 150, payer_phone: phone, mpesa_reference: code,
+          payment_status: "submitted"
+        }).select().single();
+        if (error) return showToast("Booking could not be saved: " + error.message);
+        STATE.bookings.unshift({ id:data.id, name:data.learner_name, level:data.level, subject:data.subject, dt:data.requested_at, amount:data.amount_kes, phone:data.payer_phone, code:data.mpesa_reference, status:"Submitted for verification" });
+        renderBookings();
+        showToast("Booking submitted. M-Pesa reference is awaiting manual verification.");
+      }
+      closeMpesaModal();
+    }
+
+    function renderBookings() {
+      const box = document.getElementById("bookingsList");
+      if (!STATE.bookings.length) {
+        box.innerHTML = '<p class="text-[11px] text-slate-400">No bespoke lessons booked yet. Main KICD timetable classes above are free.</p>';
+        return;
+      }
+      box.innerHTML = STATE.bookings.map(b =>
+        '<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs">' +
+          '<div class="font-bold text-emerald-950">' + escapeHtml(b.subject) + ' • ' + escapeHtml(b.name) + '</div>' +
+          '<div class="text-[11px] text-emerald-800">' + escapeHtml(b.dt) + ' • KSh ' + b.amount + ' (M-Pesa Ref: ' + escapeHtml(b.code) + ')</div>' +
+          '<div class="text-[10px] font-bold text-amber-700">' + escapeHtml(b.status || "Submitted for verification") + '</div>' +
+        '</div>'
+      ).join("");
+    }
+
+
+    async function loadMyBookings() {
+      if (!STATE.user) return;
+      const { data, error } = await supabase.from("lesson_bookings")
+        .select("id,learner_name,level,subject,requested_at,amount_kes,payer_phone,mpesa_reference,payment_status")
+        .eq("user_id", STATE.user.id).order("created_at", { ascending: false });
+      if (error) return;
+      STATE.bookings = (data || []).map(b => ({ id:b.id, name:b.learner_name, level:b.level, subject:b.subject, dt:b.requested_at, amount:b.amount_kes, phone:b.payer_phone, code:b.mpesa_reference, status:b.payment_status === "verified" ? "Payment verified" : b.payment_status === "rejected" ? "Payment rejected" : "Submitted for verification" }));
+      renderBookings();
+    }
+
+    /* ADMIN STUDIO — role comes only from the protected database profile */
+    function verifyAdmin() {
+      if (STATE.user && STATE.user.accessRole === "admin") {
+        STATE.adminAuthenticated = true;
+        document.getElementById("adminError").classList.add("hidden");
+        document.getElementById("adminGate").classList.add("hidden");
+        document.getElementById("adminDashboard").classList.remove("hidden");
+        loadPendingTeacherApplications();
+        showToast("Administrator access verified.");
+      } else {
+        document.getElementById("adminError").classList.remove("hidden");
+      }
+    }
+
+    function logoutAdmin() {
+      STATE.adminAuthenticated = false;
+
+      document.getElementById("adminDashboard").classList.add("hidden");
+      document.getElementById("adminGate").classList.remove("hidden");
+      switchSection("curriculum");
+      showToast("Admin Studio locked and hidden.");
+    }
+
+    async function adminAddMedia() {
+      if (!STATE.user || STATE.user.accessRole !== "admin") return showToast("Administrator access required.");
+      const title = document.getElementById("admMediaTitle").value.trim();
+      const type = document.getElementById("admMediaType").value;
+      const subject = document.getElementById("admMediaSubject").value.trim() || "General CBC";
+      const url = document.getElementById("admMediaUrl").value.trim();
+      if (!title || !url || !/^https:\/\//i.test(url)) return showToast("Enter a title and secure HTTPS media URL.");
+      const { data, error } = await supabase.from("media_items").insert({ type, title, subject, duration: "", description: "Published through Learn.All Admin Studio.", url, created_by: STATE.user.id }).select().single();
+      if (error) return showToast("Publishing failed: " + error.message);
+      STATE.media.unshift({ id: data.id, type: data.type, title: data.title, subject: data.subject, duration: data.duration, desc: data.description, url: data.url });
+      renderMedia();
+      document.getElementById("admMediaTitle").value = ""; document.getElementById("admMediaUrl").value = "";
+      showToast("Published to the shared Media Hub.");
+    }
+
+    async function adminAddLibrary() {
+      if (!STATE.user || STATE.user.accessRole !== "admin") return showToast("Administrator access required.");
+      const title = document.getElementById("admLibTitle").value.trim();
+      const kind = document.getElementById("admLibKind").value;
+      const author = document.getElementById("admLibAuthor").value.trim() || "Learn.All";
+      const body = document.getElementById("admLibBody").value.trim();
+      if (!title || !body) return showToast("Enter title and content.");
+      const { data, error } = await supabase.from("library_items").insert({ kind, title, author, body, created_by: STATE.user.id }).select().single();
+      if (error) return showToast("Publishing failed: " + error.message);
+      STATE.library.unshift({ id: data.id, kind: data.kind, title: data.title, author: data.author, body: data.body });
+      renderLibrary();
+      document.getElementById("admLibTitle").value = ""; document.getElementById("admLibBody").value = "";
+      showToast("Published to the shared Library.");
+    }
+
+    async function loadPendingTeacherApplications() {
+      if (!STATE.user || STATE.user.accessRole !== "admin") return;
+      const box = document.getElementById("pendingTeacherApplications");
+      box.innerHTML = '<p class="text-xs text-slate-500">Loading applications…</p>';
+      const { data, error } = await supabase.from("teacher_applications")
+        .select("id,user_id,qualifications,experience,status,created_at")
+        .eq("status", "pending").order("created_at", { ascending: true });
+      if (error) { box.textContent = "Could not load applications: " + error.message; return; }
+      if (!data || !data.length) { box.innerHTML = '<p class="text-xs text-slate-500">There are no pending teacher applications.</p>'; return; }
+      box.innerHTML = data.map(a => '<article class="rounded-xl border border-slate-200 p-3 space-y-2">' +
+        '<div class="text-xs font-bold text-slate-900">Applicant ID: ' + a.user_id + '</div>' +
+        '<div class="text-xs text-slate-700"><strong>Qualifications:</strong> ' + escapeHtml(a.qualifications || "Not provided") + '</div>' +
+        '<div class="text-xs text-slate-700"><strong>Experience:</strong> ' + escapeHtml(a.experience || "Not provided") + '</div>' +
+        '<div class="flex gap-2"><button onclick="reviewTeacherApplication(&quot;' + a.id + '&quot;,&quot;approved&quot;)" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">Approve Teacher</button>' +
+        '<button onclick="reviewTeacherApplication(&quot;' + a.id + '&quot;,&quot;rejected&quot;)" class="px-3 py-2 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">Reject</button></div></article>').join("");
+    }
+
+    async function reviewTeacherApplication(applicationId, decision) {
+      if (!STATE.user || STATE.user.accessRole !== "admin") return showToast("Administrator access required.");
+      const { data, error } = await supabase.functions.invoke("learnall-admin-review", { body: { applicationId, decision } });
+      if (error || !data || !data.success) return showToast((data && data.error) || (error && error.message) || "Review failed.");
+      showToast(decision === "approved" ? "Teacher approved. They must refresh/sign in again." : "Application rejected.");
+      await loadPendingTeacherApplications();
+    }
+
+    function escapeHtml(value) {
+      return String(value || "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+    }
+
+    async function loadSharedContent() {
+      const [mediaResult, libraryResult] = await Promise.all([
+        supabase.from("media_items").select("id,type,title,subject,duration,description,url").eq("published", true).order("created_at", { ascending: false }),
+        supabase.from("library_items").select("id,kind,title,author,body").eq("published", true).order("created_at", { ascending: false })
+      ]);
+      if (!mediaResult.error && mediaResult.data && mediaResult.data.length) {
+        STATE.media = mediaResult.data.map(m => ({ id:m.id, type:m.type, title:m.title, subject:m.subject, duration:m.duration, desc:m.description, url:m.url })).concat(DEFAULT_MEDIA);
+      }
+      if (!libraryResult.error && libraryResult.data && libraryResult.data.length) {
+        STATE.library = libraryResult.data.map(x => ({ id:x.id, kind:x.kind, title:x.title, author:x.author, body:x.body })).concat(DEFAULT_LIBRARY);
+      }
+      renderMedia(); renderLibrary();
+    }
+
+    /* ACTIVE AI TUTOR */
+    function toggleChat() {
+      document.getElementById("aiChatDrawer").classList.toggle("hidden");
+    }
+
+    function quickAsk(q) {
+      document.getElementById("chatInput").value = q;
+      sendChatMessage(new Event("submit"));
+    }
+
+    async function sendChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      const box = document.getElementById("chatMessages");
+      box.innerHTML += '<div class="ml-8 bg-emerald-600 text-white rounded-2xl p-3">' + escapeHtml(text) + '</div>';
+      box.scrollTop = box.scrollHeight;
+      const reply = await generateAiTutorReply(text);
+      box.innerHTML += '<div class="mr-6 bg-white border border-slate-200 rounded-2xl p-3 text-slate-800 whitespace-pre-line">' + escapeHtml(reply) + '</div>';
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function generateAiTutorReply(prompt) {
+      if (!STATE.user) return "Please sign in to use the Learn.All AI Tutor.";
+      try {
+        const { data, error } = await supabase.functions.invoke("learnall-ai-tutor", { body: { prompt } });
+        if (error) {
+          const detail = data && data.error ? data.error : error.message;
+          return "AI Tutor: " + detail;
+        }
+        if (data && data.answer) return data.answer;
+        return (data && data.error) || "The AI tutor could not answer just now. Please try again.";
+      } catch (err) {
+        return "The AI tutor is temporarily unavailable. Please try again later.";
+      }
+    }
+
+    /* ROLE-BASED LIVE VIDEO, CHEMISTRY LAB & WHITEBOARD */
+    let mediaStream = null;
+    async function toggleCamera() {
+      const video = document.getElementById("localVideo");
+      const ph = document.getElementById("camPlaceholder");
+      const teacher = isTeacherRole();
+
+      if (!teacher && !STATE.studentCamAllowed) {
+        showToast("Student cameras are currently locked by the Teacher.");
+        return;
+      }
+
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(t => t.stop());
+        mediaStream = null;
+        video.classList.add("hidden");
+        ph.classList.remove("hidden");
+        applyRoleClassroomPermissions();
+        return;
+      }
+      try {
+        // Teachers request full video + live audio; students join with camera video and muted mic by default
+        mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: teacher ? true : !STATE.studentMicMuted });
+        if (!teacher) {
+          mediaStream.getAudioTracks().forEach(t => { t.enabled = !STATE.studentMicMuted; });
+        }
+        video.srcObject = mediaStream;
+        video.classList.remove("hidden");
+        ph.classList.add("hidden");
+        applyRoleClassroomPermissions();
+        showToast(teacher ? "Teacher broadcast camera & mic live." : "Joined class with student camera (mic muted).");
+      } catch (e) {
+        showToast("Camera permission denied or unavailable on this browser.");
+      }
+    }
+
+    async function toggleScreenShare() {
+      if (!isTeacherRole()) {
+        showToast("Screen sharing is restricted to Teachers / Tutors during live classes.");
+        return;
+      }
+      const video = document.getElementById("localVideo");
+      const ph = document.getElementById("camPlaceholder");
+      try {
+        const scr = await navigator.mediaDevices.getDisplayMedia({ video: true });
+        video.srcObject = scr;
+        video.classList.remove("hidden");
+        ph.classList.add("hidden");
+        showToast("Teacher screen share active.");
+      } catch (e) {
+        showToast("Screen sharing unavailable on this device/browser.");
+      }
+    }
+
+    /* INTERACTIVE CHEMISTRY LAB SIMULATOR */
+    let CHEM_STATE = { exp: "titration", acidAdded: 0, indicator: "phenolphthalein", ion: "Na+", phSample: "Lemon Juice (pH 2.2)" };
+
+    function selectChemExp(exp) {
+      CHEM_STATE.exp = exp;
+      document.querySelectorAll(".chem-exp-btn").forEach(b => {
+        b.className = b.id === "exp-btn-" + exp
+          ? "chem-exp-btn text-left p-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-xs"
+          : "chem-exp-btn text-left p-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs";
+      });
+      renderChemLab();
+    }
+
+    function resetChemLab() {
+      CHEM_STATE.acidAdded = 0;
+      renderChemLab();
+      showToast("Chemistry apparatus rinsed and reset.");
+    }
+
+    function addTitrationAcid(ml) {
+      CHEM_STATE.acidAdded = Math.min(35, +(CHEM_STATE.acidAdded + ml).toFixed(1));
+      renderChemLab();
+    }
+
+    function setTitrationIndicator(ind) {
+      CHEM_STATE.indicator = ind;
+      renderChemLab();
+    }
+
+    function setFlameIon(ion) {
+      CHEM_STATE.ion = ion;
+      renderChemLab();
+    }
+
+    function setPhSample(sample) {
+      CHEM_STATE.phSample = sample;
+      renderChemLab();
+    }
+
+    function renderChemLab() {
+      const ctrl = document.getElementById("chemControlsPanel");
+      const stage = document.getElementById("chemVisualStage");
+      const title = document.getElementById("chemWorkbenchTitle");
+      const obs = document.getElementById("chemObservationText");
+      const eq = document.getElementById("chemEquationText");
+      if (!ctrl || !stage) return;
+
+      if (CHEM_STATE.exp === "titration") {
+        title.textContent = "Acid-Base Titration (0.1M HCl into 25.0 cm³ 0.1M NaOH)";
+        ctrl.innerHTML =
+          '<div class="text-xs font-extrabold text-slate-800">2. Titration Controls</div>' +
+          '<div><label class="block text-[11px] font-bold text-slate-600 mb-1">Indicator</label>' +
+          '<select onchange="setTitrationIndicator(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">' +
+          '<option value="phenolphthalein"' + (CHEM_STATE.indicator === "phenolphthalein" ? " selected" : "") + '>Phenolphthalein (Pink → Colorless)</option>' +
+          '<option value="methyl_orange"' + (CHEM_STATE.indicator === "methyl_orange" ? " selected" : "") + '>Methyl Orange (Yellow → Pink/Red)</option>' +
+          '</select></div>' +
+          '<div class="flex gap-2">' +
+          '<button onclick="addTitrationAcid(5)" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">+5.0 cm³ HCl</button>' +
+          '<button onclick="addTitrationAcid(0.5)" class="flex-1 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">+0.5 cm³ Drop</button>' +
+          '</div>';
+
+        const vol = CHEM_STATE.acidAdded;
+        const reached = vol >= 25.0;
+        let flaskBg = "bg-pink-500";
+        let stateLabel = "Alkaline (Basic) Solution";
+        if (CHEM_STATE.indicator === "phenolphthalein") {
+          flaskBg = reached ? "bg-slate-100/90 border-2 border-slate-400" : "bg-pink-500";
+          stateLabel = reached ? "End-Point Reached: Solution turns Colorless!" : "Pink solution (Unreacted NaOH present)";
+        } else {
+          flaskBg = reached ? "bg-rose-500" : "bg-amber-400";
+          stateLabel = reached ? "End-Point Reached: Solution turns Pink-Red!" : "Yellow solution (Alkaline medium)";
+        }
+        stage.innerHTML =
+          '<div class="text-xs font-mono text-emerald-300">Burette Reading: <strong>' + vol.toFixed(1) + ' cm³</strong> / 25.0 cm³ End-Point</div>' +
+          '<div class="w-28 h-28 rounded-b-3xl rounded-t-lg ' + flaskBg + ' transition-colors duration-300 flex items-center justify-center shadow-lg">' +
+          '<span class="text-[11px] font-extrabold ' + (reached && CHEM_STATE.indicator === "phenolphthalein" ? "text-slate-900" : "text-white") + ' px-2">25 cm³ Flask</span></div>' +
+          '<div class="text-xs font-bold text-white">' + stateLabel + '</div>';
+        obs.textContent = reached
+          ? "Neutralization complete at 25.0 cm³ of 0.1M HCl! Moles of HCl = Moles of NaOH = 0.0025 mol."
+          : "Added " + vol.toFixed(1) + " cm³ HCl. Continue swirling the conical flask until permanent indicator color change at 25.0 cm³.";
+        eq.textContent = "HCl(aq) + NaOH(aq) → NaCl(aq) + H₂O(l)";
+      } else if (CHEM_STATE.exp === "flame") {
+        title.textContent = "Bunsen Burner Cation Flame Test";
+        const ions = [
+          { id: "Na+", name: "Sodium (Na⁺)", color: "bg-amber-400 shadow-amber-400/60", flameName: "Persistent Golden-Yellow Flame", salt: "Sodium Chloride (NaCl)" },
+          { id: "K+", name: "Potassium (K⁺)", color: "bg-purple-400 shadow-purple-400/60", flameName: "Lilac / Pale Violet Flame", salt: "Potassium Chloride (KCl)" },
+          { id: "Ca2+", name: "Calcium (Ca²⁺)", color: "bg-orange-600 shadow-orange-500/60", flameName: "Brick-Red Flame", salt: "Calcium Carbonate (CaCO₃)" },
+          { id: "Cu2+", name: "Copper(II) (Cu²⁺)", color: "bg-emerald-400 shadow-emerald-400/60", flameName: "Blue-Green Flame", salt: "Copper(II) Sulphate (CuSO₄)" }
+        ];
+        const active = ions.find(x => x.id === CHEM_STATE.ion) || ions[0];
+        ctrl.innerHTML =
+          '<div class="text-xs font-extrabold text-slate-800">2. Dip Nichrome Wire in Salt Sample</div>' +
+          '<div class="grid grid-cols-2 gap-2">' +
+          ions.map(x => '<button onclick="setFlameIon(&quot;' + x.id + '&quot;)" class="py-2 px-3 rounded-xl text-xs font-bold border ' + (CHEM_STATE.ion === x.id ? "bg-emerald-600 text-white border-emerald-600" : "bg-slate-50 text-slate-800 border-slate-300") + '">' + x.name + '</button>').join("") +
+          '</div>';
+        stage.innerHTML =
+          '<div class="w-16 h-24 rounded-full ' + active.color + ' shadow-2xl animate-pulse"></div>' +
+          '<div class="w-10 h-10 bg-slate-600 rounded-t-md border-t-2 border-slate-400"></div>' +
+          '<div class="text-sm font-extrabold text-white">' + active.flameName + '</div>' +
+          '<div class="text-xs text-slate-300">Sample Tested: ' + active.salt + '</div>';
+        obs.textContent = "Observation: Heating " + active.salt + " in a non-luminous Bunsen flame excites valence electrons, emitting a " + active.flameName.toLowerCase() + ".";
+        eq.textContent = "Mⁿ⁺(salt) + ΔE (heat) → [Mⁿ⁺]* → Mⁿ⁺ + hν (" + active.flameName + ")";
+      } else {
+        title.textContent = "Universal Indicator & pH Scale Testing";
+        const samples = [
+          { name: "Dilute Hydrochloric Acid (pH 1.0)", ph: 1, badge: "bg-red-600", type: "Strong Acid" },
+          { name: "Lemon Juice (pH 2.2)", ph: 2, badge: "bg-orange-500", type: "Weak Organic Acid" },
+          { name: "Distilled Water (pH 7.0)", ph: 7, badge: "bg-emerald-500", type: "Neutral Oxide" },
+          { name: "Wood Ash / Baking Soda Solution (pH 9.0)", ph: 9, badge: "bg-blue-500", type: "Weak Base / Alkali" },
+          { name: "Sodium Hydroxide Solution (pH 13.5)", ph: 14, badge: "bg-purple-700", type: "Strong Alkali" }
+        ];
+        const cur = samples.find(s => s.name === CHEM_STATE.phSample) || samples[1];
+        ctrl.innerHTML =
+          '<div class="text-xs font-extrabold text-slate-800">2. Choose Test Solution</div>' +
+          '<select onchange="setPhSample(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">' +
+          samples.map(s => '<option value="' + s.name + '"' + (s.name === cur.name ? " selected" : "") + '>' + s.name + '</option>').join("") +
+          '</select>';
+        stage.innerHTML =
+          '<div class="w-24 h-24 rounded-2xl ' + cur.badge + ' flex flex-col items-center justify-center text-white shadow-lg">' +
+          '<span class="text-xs font-bold">pH</span><span class="text-2xl font-extrabold">' + cur.ph + '</span></div>' +
+          '<div class="text-sm font-extrabold text-white">' + cur.name + '</div>' +
+          '<div class="text-xs text-emerald-300 font-bold">Classification: ' + cur.type + '</div>';
+        obs.textContent = cur.name + " turns Universal Indicator paper to pH " + cur.ph + " (" + cur.type + ").";
+        eq.textContent = cur.ph < 7 ? "HA(aq) ⇌ H⁺(aq) + A⁻(aq)  [pH < 7]" : cur.ph === 7 ? "H₂O(l) ⇌ H⁺(aq) + OH⁻(aq)  [pH = 7]" : "BOH(aq) → B⁺(aq) + OH⁻(aq)  [pH > 7]";
+      }
+    }
+
+    function initWhiteboard() {
+      const canvas = document.getElementById("whiteboard");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      ctx.strokeStyle = "#059669";
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = "round";
+      let drawing = false;
+      const pos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (cx - rect.left) * (canvas.width / rect.width),
+          y: (cy - rect.top) * (canvas.height / rect.height)
+        };
+      };
+      canvas.addEventListener("pointerdown", (e) => { drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+      canvas.addEventListener("pointermove", (e) => { if (!drawing) return; const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); });
+      window.addEventListener("pointerup", () => { drawing = false; });
+    }
+
+    function setBoardColor(hex) {
+      const canvas = document.getElementById("whiteboard");
+      if (canvas) canvas.getContext("2d").strokeStyle = hex;
+    }
+
+    function clearBoard() {
+      const canvas = document.getElementById("whiteboard");
+      if (canvas) canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      renderCurriculum();
+      renderTimetable();
+      renderMedia();
+      renderLibrary();
+      renderAssessments();
+      renderBookings();
+      initWhiteboard();
+      renderChemLab();
+      applyRoleClassroomPermissions();
+
+      setAuthMode("login");
+      supabase.auth.getSession().then(async ({ data, error }) => {
+        if (error) { console.error("Session restore failed:", error); return; }
+        if (data.session?.user) {
+          try { await loadAuthenticatedUser(data.session.user); }
+          catch (e) { console.error("Profile loading failed:", e); await supabase.auth.signOut(); }
+        }
+      });
+      supabase.auth.onAuthStateChange(async (event, session) => {
+        if (event === "SIGNED_OUT" || !session) {
+          STATE.user = null;
+          STATE.adminAuthenticated = false;
+          const progressBox = document.getElementById("learnerProgressSummary");
+          if (progressBox) progressBox.textContent = "Sign in to save your learning progress across devices.";
+        }
+      });
+      if (window.lucide) window.lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
