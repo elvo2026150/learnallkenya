@@ -1824,6 +1824,7 @@
       if (mediaStream) {
         mediaStream.getTracks().forEach(t => t.stop());
         mediaStream = null;
+        classroomLocalStream = null;
         video.classList.add("hidden");
         ph.classList.remove("hidden");
         applyRoleClassroomPermissions();
