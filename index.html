@@ -1073,7 +1073,30 @@
     function wireSharedWhiteboard(){const c=document.getElementById("whiteboard");if(!c||c.dataset.sharedBound)return;c.dataset.sharedBound="1";const point=e=>{const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};};c.addEventListener("pointerdown",e=>{if(!classroomChannel)return;classroomDrawing=true;classroomLastPoint=point(e);});c.addEventListener("pointermove",e=>{if(!classroomDrawing||!classroomChannel)return;const p=point(e),a=classroomLastPoint;sendClassroomEvent("board",{from:STATE.user.id,x1:a.x,y1:a.y,x2:p.x,y2:p.y,color:c.getContext("2d").strokeStyle,width:c.getContext("2d").lineWidth});classroomLastPoint=p;});window.addEventListener("pointerup",()=>{classroomDrawing=false;});}
     async function announceClassroomReady(){if(!classroomChannel||!classroomLocalStream)return;await sendClassroomEvent("signal",{type:"ready",from:STATE.user.id,role:isTeacherRole()?"teacher":"learner"});}
     async function makeClassroomPeer(remoteId,initiator){if(classroomPeers[remoteId])return classroomPeers[remoteId];const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});classroomPeers[remoteId]=pc;classroomLocalStream?.getTracks().forEach(t=>pc.addTrack(t,classroomLocalStream));pc.onicecandidate=e=>{if(e.candidate)sendClassroomEvent("signal",{type:"ice",to:remoteId,from:STATE.user.id,candidate:e.candidate});};pc.ontrack=e=>{const video=document.getElementById(isTeacherRole()?"learnerVideo":"teacherVideo");if(video){video.srcObject=e.streams[0];document.getElementById(isTeacherRole()?"learnerVideoPlaceholder":"teacherVideoPlaceholder").classList.add("hidden");}};if(initiator){const offer=await pc.createOffer();await pc.setLocalDescription(offer);await sendClassroomEvent("signal",{type:"offer",to:remoteId,from:STATE.user.id,description:pc.localDescription});}return pc;}
-    async function handleClassroomSignal(p){if(!p||p.from===STATE.user.id)return;if(p.type==="ready"&&isTeacherRole()&&p.role==="learner"){const pc=await makeClassroomPeer(p.from,true);return;}if(p.to&&p.to!==STATE.user.id)return;if(p.type==="offer"&&!isTeacherRole()){const pc=await makeClassroomPeer(p.from,false);await pc.setRemoteDescription(p.description);const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await sendClassroomEvent("signal",{type:"answer",to:p.from,from:STATE.user.id,description:pc.localDescription});}else if(p.type==="answer"&&classroomPeers[p.from])await classroomPeers[p.from].setRemoteDescription(p.description);else if(p.type==="ice"&&classroomPeers[p.from])try{await classroomPeers[p.from].addIceCandidate(p.candidate);}catch(e){console.warn("ICE candidate",e);}}
+    async function handleClassroomSignal(p){
+      if(!p||p.from===STATE.user.id)return;
+      if(p.type==="ready"){
+        // Re-negotiate when either camera becomes ready, regardless of which participant started first.
+        if(isTeacherRole()&&p.role==="learner"&&classroomLocalStream){
+          await makeClassroomPeer(p.from,true);
+        } else if(!isTeacherRole()&&p.role==="teacher"&&classroomLocalStream){
+          await announceClassroomReady();
+        }
+        return;
+      }
+      if(p.to&&p.to!==STATE.user.id)return;
+      if(p.type==="offer"&&!isTeacherRole()){
+        const pc=await makeClassroomPeer(p.from,false);
+        await pc.setRemoteDescription(p.description);
+        const answer=await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        await sendClassroomEvent("signal",{type:"answer",to:p.from,from:STATE.user.id,description:pc.localDescription});
+      } else if(p.type==="answer"&&classroomPeers[p.from]){
+        await classroomPeers[p.from].setRemoteDescription(p.description);
+      } else if(p.type==="ice"&&classroomPeers[p.from]){
+        try{await classroomPeers[p.from].addIceCandidate(p.candidate);}catch(e){console.warn("ICE candidate",e);}
+      }
+    }
     async function leaveLiveClassroom(){if(classroomChannel)await supabase.removeChannel(classroomChannel);classroomChannel=null;Object.values(classroomPeers).forEach(p=>p.close());classroomPeers={};if(classroomSessionId&&STATE.user)await supabase.from("classroom_members").delete().eq("session_id",classroomSessionId).eq("user_id",STATE.user.id);classroomSessionId=null;document.getElementById("classroomOnlineCount").textContent="0 online";document.getElementById("classroomParticipants").textContent="No active classroom.";classroomSetStatus("You have left the classroom.");}
     function isTeacherRole() {
       return !!(STATE.user && (STATE.user.accessRole === "teacher" || STATE.user.accessRole === "admin"));
