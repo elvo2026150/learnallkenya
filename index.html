@@ -2025,7 +2025,8 @@
 
     function clearBoard() {
       const canvas = document.getElementById("whiteboard");
-      if (canvas) canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);\n      if (classroomChannel) sendClassroomEvent("board", {clear:true,from:STATE.user.id});
+      if (canvas) canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+      if (classroomChannel) sendClassroomEvent("board", {clear:true,from:STATE.user.id});
     }
 
     window.addEventListener("DOMContentLoaded", () => {
@@ -2035,7 +2036,8 @@
       renderLibrary();
       renderAssessments();
       renderBookings();
-      initWhiteboard();\n      wireSharedWhiteboard();
+      initWhiteboard();
+      wireSharedWhiteboard();
       renderChemLab();
       applyRoleClassroomPermissions();
 
