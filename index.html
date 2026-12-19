@@ -1031,12 +1031,12 @@
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return showToast("Enter a valid classroom ID.");
       const { data:session, error } = await supabase.from("classroom_sessions").select("id,host_user_id,status").eq("id",id).maybeSingle();
       if (error || !session || session.status !== "live") return showToast("Classroom not found or no longer live.");
-      if (session.host_user_id !== STATE.user.id) {
-        const { error:joinError } = await supabase.from("classroom_members").upsert({session_id:id,user_id:STATE.user.id,role:"learner"},{onConflict:"session_id,user_id"});
+      const { data:existingMembership, error:membershipLookupError } = await supabase.from("classroom_members").select("role").eq("session_id",id).eq("user_id",STATE.user.id).maybeSingle();
+      if (membershipLookupError) return showToast("Could not verify classroom membership: " + membershipLookupError.message);
+      if (!existingMembership) {
+        const memberRole = session.host_user_id === STATE.user.id ? "teacher" : "learner";
+        const { error:joinError } = await supabase.from("classroom_members").insert({session_id:id,user_id:STATE.user.id,role:memberRole});
         if (joinError) return showToast("Could not join classroom: " + joinError.message);
-      } else {
-        const { error:hostError } = await supabase.from("classroom_members").upsert({session_id:id,user_id:STATE.user.id,role:"teacher"},{onConflict:"session_id,user_id"});
-        if (hostError) return showToast(hostError.message);
       }
       classroomSessionId = id;
       await connectClassroomChannel();
