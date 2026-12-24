@@ -691,7 +691,7 @@
   <script>
     const SUPABASE_URL = "https://mosuvgykibogmmhkobdj.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_8rkv5oqbiKXEbN0Gf3V5OA_CO_ijBGU";
-    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const supabase = window.supabase && typeof window.supabase.createClient === "function" ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY) : null;
     let authMode = "login";
     let logoTapCount = 0;
     let logoTapTimer = null;
@@ -930,6 +930,7 @@
       const err = document.getElementById("gateError");
       const submit = document.getElementById("authSubmitButton");
       err.classList.add("hidden");
+      if (!supabase) { err.textContent = "The sign-in service did not load. Please refresh the page or try another internet connection."; err.classList.remove("hidden"); return; }
       submit.disabled = true;
       submit.textContent = "Please wait…";
       try {
@@ -2078,21 +2079,25 @@
       applyRoleClassroomPermissions();
 
       setAuthMode("login");
-      supabase.auth.getSession().then(async ({ data, error }) => {
-        if (error) { console.error("Session restore failed:", error); return; }
-        if (data.session?.user) {
-          try { await loadAuthenticatedUser(data.session.user); }
-          catch (e) { console.error("Profile loading failed:", e); await supabase.auth.signOut(); }
-        }
-      });
-      supabase.auth.onAuthStateChange(async (event, session) => {
-        if (event === "SIGNED_OUT" || !session) {
-          STATE.user = null;
-          STATE.adminAuthenticated = false;
-          const progressBox = document.getElementById("learnerProgressSummary");
-          if (progressBox) progressBox.textContent = "Sign in to save your learning progress across devices.";
-        }
-      });
+      if (supabase) {
+        supabase.auth.getSession().then(async ({ data, error }) => {
+          if (error) { console.error("Session restore failed:", error); return; }
+          if (data.session?.user) {
+            try { await loadAuthenticatedUser(data.session.user); }
+            catch (e) { console.error("Profile loading failed:", e); await supabase.auth.signOut(); }
+          }
+        });
+        supabase.auth.onAuthStateChange(async (event, session) => {
+          if (event === "SIGNED_OUT" || !session) {
+            STATE.user = null;
+            STATE.adminAuthenticated = false;
+            const progressBox = document.getElementById("learnerProgressSummary");
+            if (progressBox) progressBox.textContent = "Sign in to save your learning progress across devices.";
+          }
+        });
+      } else {
+        console.error("Supabase authentication library did not load.");
+      }
       if (window.lucide) window.lucide.createIcons();
     });
   </script>
