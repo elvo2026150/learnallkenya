@@ -1050,6 +1050,7 @@
         .on("broadcast",{event:"signal"},({payload})=>handleClassroomSignal(payload))
         .on("broadcast",{event:"chat"},({payload})=>appendClassroomChat(payload))
         .on("broadcast",{event:"board"},({payload})=>applyRemoteBoard(payload))
+        .on("broadcast",{event:"moderation"},({payload})=>handleClassroomModeration(payload))
         .on("presence",{event:"sync"},renderClassroomPresence)
         .subscribe(async status=>{
           if(status==="SUBSCRIBED"){
@@ -1068,6 +1069,7 @@
     }
     function escapeClassroomText(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
     async function sendClassroomEvent(event,payload){if(classroomChannel) await classroomChannel.send({type:"broadcast",event,payload});}
+    function handleClassroomModeration(p){if(!p||isTeacherRole())return;if(p.action==="camera-all"){STATE.studentCamAllowed=!!p.allowed;if(!STATE.studentCamAllowed&&mediaStream){mediaStream.getTracks().forEach(t=>t.stop());mediaStream=null;classroomLocalStream=null;}applyRoleClassroomPermissions();}else if(p.action==="mute-all"){STATE.studentMicMuted=true;if(mediaStream)mediaStream.getAudioTracks().forEach(t=>t.enabled=false);applyRoleClassroomPermissions();}}
     function appendClassroomChat(p){const box=document.getElementById("classroomChatMessages");if(!box)return;const line=document.createElement("div");line.textContent=(p.name||"Participant")+": "+p.text;box.appendChild(line);box.scrollTop=box.scrollHeight;}
     async function sendClassroomChat(){const input=document.getElementById("classroomChatInput"),text=input.value.trim();if(!text||!classroomChannel)return;await sendClassroomEvent("chat",{name:STATE.user.name,text:text.slice(0,500)});appendClassroomChat({name:"You",text});input.value="";}
     function applyRemoteBoard(p){const c=document.getElementById("whiteboard");if(!c)return;const x=c.getContext("2d");if(p.clear){x.clearRect(0,0,c.width,c.height);return;}if(p.from===STATE.user.id)return;x.save();x.globalCompositeOperation=p.tool==="eraser"?"destination-out":"source-over";x.strokeStyle=p.color||"#059669";x.lineWidth=p.width||2;x.lineCap="round";x.beginPath();x.moveTo(p.x1*c.width,p.y1*c.height);x.lineTo(p.x2*c.width,p.y2*c.height);x.stroke();x.restore();}
@@ -1156,6 +1158,7 @@
     function toggleStudentCamLock() {
       if (!isTeacherRole()) return;
       STATE.studentCamAllowed = !STATE.studentCamAllowed;
+      sendClassroomEvent("moderation",{action:"camera-all",allowed:STATE.studentCamAllowed});
       applyRoleClassroomPermissions();
       showToast(STATE.studentCamAllowed ? "Student participation cameras enabled." : "Student cameras locked by Teacher.");
     }
@@ -1163,6 +1166,7 @@
     function muteAllStudents() {
       if (!isTeacherRole()) return;
       STATE.studentMicMuted = true;
+      sendClassroomEvent("moderation",{action:"mute-all"});
       showToast("All student microphones muted for lecture mode.");
     }
 
