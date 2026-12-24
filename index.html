@@ -257,7 +257,7 @@
                   <button onclick="setBoardColor('#059669')" class="w-3.5 h-3.5 rounded-full bg-emerald-600 border border-slate-300" title="Emerald"></button>
                   <button onclick="setBoardColor('#1d4ed8')" class="w-3.5 h-3.5 rounded-full bg-blue-700 border border-slate-300" title="Blue"></button>
                   <button onclick="setBoardColor('#dc2626')" class="w-3.5 h-3.5 rounded-full bg-red-600 border border-slate-300" title="Red"></button>
-                  <button onclick="clearBoard()" class="text-rose-600 hover:underline ml-1">Clear</button>
+                  <button onclick="setBoardEraser()" class="text-slate-700 border border-slate-300 rounded px-2 py-1">Eraser</button><button onclick="clearBoard()" class="text-rose-600 hover:underline ml-1">Clear</button>
                 </div>
               </div>
               <canvas id="whiteboard" width="680" height="300" class="w-full h-64 cursor-crosshair touch-none"></canvas>
@@ -2046,6 +2046,8 @@
       window.addEventListener("pointerup", () => { drawing = false; });
     }
 
+    let boardTool = "pen";
+    function setBoardEraser(){boardTool="eraser";showToast("Whiteboard eraser selected.");}
     function setBoardColor(hex) {
       const canvas = document.getElementById("whiteboard");
       if (canvas) canvas.getContext("2d").strokeStyle = hex;
