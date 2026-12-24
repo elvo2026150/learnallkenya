@@ -228,25 +228,47 @@
               <span id="cameraPolicyText">Loading role-based camera & studio permissions...</span>
               <span id="handStatusTag" class="hidden px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 font-bold">Hand Raised</span>
             </div>
+            <div class="rounded-xl bg-slate-800/80 border border-slate-700 p-3 space-y-2">
+              <div class="flex flex-wrap gap-2">
+                <button id="createClassBtn" onclick="createLiveClassroom()" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">Start Classroom</button>
+                <input id="classroomCodeInput" placeholder="Paste classroom ID to join" class="min-w-0 flex-1 px-3 py-2 rounded-lg text-slate-900 text-xs"/>
+                <button onclick="joinLiveClassroom()" class="px-3 py-2 rounded-lg bg-blue-600 text-white text-xs font-bold">Join</button>
+                <button onclick="leaveLiveClassroom()" class="px-3 py-2 rounded-lg bg-slate-600 text-white text-xs font-bold">Leave</button>
+              </div>
+              <p id="classroomStatus" class="text-[11px] text-slate-300">Start a classroom or enter a classroom ID shared by the teacher.</p>
+              <p id="classroomCode" class="text-[11px] text-emerald-300 break-all"></p>
+            </div>
             <div class="grid sm:grid-cols-2 gap-4">
-              <div class="relative rounded-xl bg-slate-800 border border-slate-700 h-60 overflow-hidden flex items-center justify-center">
-                <video id="localVideo" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
-                <div id="camPlaceholder" class="text-center p-4 space-y-2">
-                  <p class="text-xs font-bold text-emerald-300" id="liveStreamTopic">KICD Live Lesson Stream Ready</p>
-                  <p class="text-[11px] text-slate-300">Join any free timetable class above or click <strong>Start Camera & Mic</strong> for interactive participation.</p>
+              <div class="relative rounded-xl bg-slate-800 border border-emerald-500/40 h-56 overflow-hidden flex items-center justify-center">
+                <video id="teacherVideo" autoplay playsinline class="w-full h-full object-cover"></video>
+                <div id="teacherVideoPlaceholder" class="absolute inset-0 flex items-center justify-center text-center p-4 text-xs text-slate-300 pointer-events-none">Teacher video will appear here</div>
+                <span class="absolute bottom-2 left-2 text-[10px] font-bold bg-black/60 rounded px-2 py-1">TEACHER</span>
+              </div>
+              <div class="relative rounded-xl bg-slate-800 border border-blue-500/40 h-56 overflow-hidden flex items-center justify-center">
+                <video id="learnerVideo" autoplay playsinline class="w-full h-full object-cover"></video>
+                <div id="learnerVideoPlaceholder" class="absolute inset-0 flex items-center justify-center text-center p-4 text-xs text-slate-300 pointer-events-none">Learner video will appear here</div>
+                <span class="absolute bottom-2 left-2 text-[10px] font-bold bg-black/60 rounded px-2 py-1">LEARNER</span>
+              </div>
+            </div>
+            <div class="rounded-xl bg-white text-slate-900 p-2.5 flex flex-col">
+              <div class="flex items-center justify-between px-1 py-1 border-b border-slate-200 text-[11px] font-bold gap-1">
+                <span>Shared Interactive Whiteboard</span>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="setBoardColor('#059669')" class="w-3.5 h-3.5 rounded-full bg-emerald-600 border border-slate-300" title="Emerald"></button>
+                  <button onclick="setBoardColor('#1d4ed8')" class="w-3.5 h-3.5 rounded-full bg-blue-700 border border-slate-300" title="Blue"></button>
+                  <button onclick="setBoardColor('#dc2626')" class="w-3.5 h-3.5 rounded-full bg-red-600 border border-slate-300" title="Red"></button>
+                  <button onclick="setBoardEraser()" class="text-slate-700 border border-slate-300 rounded px-2 py-1">Eraser</button><button onclick="clearBoard()" class="text-rose-600 hover:underline ml-1">Clear</button>
                 </div>
               </div>
-              <div class="rounded-xl bg-white text-slate-900 p-2.5 flex flex-col">
-                <div class="flex items-center justify-between px-1 py-1 border-b border-slate-200 text-[11px] font-bold gap-1">
-                  <span>Interactive Whiteboard</span>
-                  <div class="flex items-center gap-1.5">
-                    <button onclick="setBoardColor('#059669')" class="w-3.5 h-3.5 rounded-full bg-emerald-600 border border-slate-300" title="Emerald"></button>
-                    <button onclick="setBoardColor('#1d4ed8')" class="w-3.5 h-3.5 rounded-full bg-blue-700 border border-slate-300" title="Blue"></button>
-                    <button onclick="setBoardColor('#dc2626')" class="w-3.5 h-3.5 rounded-full bg-red-600 border border-slate-300" title="Red"></button>
-                    <button onclick="clearBoard()" class="text-rose-600 hover:underline ml-1">Clear</button>
-                  </div>
-                </div>
-                <canvas id="whiteboard" width="340" height="190" class="w-full h-48 cursor-crosshair touch-none"></canvas>
+              <canvas id="whiteboard" width="680" height="300" class="w-full h-64 cursor-crosshair touch-none"></canvas>
+            </div>
+            <div id="learnerVideoGrid" class="grid grid-cols-2 md:grid-cols-3 gap-2 mt-3" aria-live="polite"><p class="col-span-full text-xs text-slate-400">Learner video tiles will appear here as learners join.</p></div>
+            <div class="rounded-xl bg-slate-800 border border-slate-700 p-3 space-y-2">
+              <div class="flex items-center justify-between"><strong class="text-xs">Classroom participants</strong><span id="classroomOnlineCount" class="text-[11px] text-emerald-300">0 online</span></div>
+              <div id="classroomParticipants" class="text-[11px] text-slate-300">No active classroom.</div>
+              <div class="border-t border-slate-700 pt-2 space-y-2">
+                <div id="classroomChatMessages" class="max-h-36 overflow-y-auto space-y-1 text-xs" aria-live="polite"></div>
+                <div class="flex gap-2"><input id="classroomChatInput" placeholder="Write a classroom message..." class="min-w-0 flex-1 px-3 py-2 rounded-lg text-slate-900 text-xs" onkeydown="if(event.key==='Enter') sendClassroomChat()"/><button onclick="sendClassroomChat()" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">Send</button></div>
               </div>
             </div>
           </div>
@@ -981,6 +1003,104 @@
       showToast("Signed out securely.");
     }
 
+    let classroomChannel = null;
+    let classroomSessionId = null;
+    let classroomPeers = {};
+    let classroomLocalStream = null;
+    let classroomDrawing = false;
+    let classroomLastPoint = null;
+
+    function classroomSetStatus(message) {
+      const el = document.getElementById("classroomStatus");
+      if (el) el.textContent = message;
+    }
+    async function createLiveClassroom() {
+      if (!STATE.user || !isTeacherRole()) return showToast("Only approved teachers can start a classroom.");
+      const { data, error } = await supabase.from("classroom_sessions").insert({title: document.getElementById("liveStreamTopic")?.textContent || "Learn.All Live Class", host_user_id: STATE.user.id}).select("id").single();
+      if (error) return showToast("Could not start classroom: " + error.message);
+      const { error: memberError } = await supabase.from("classroom_members").insert({session_id:data.id,user_id:STATE.user.id,role:"teacher"});
+      if (memberError) return showToast("Classroom created, but host access failed: " + memberError.message);
+      classroomSessionId = data.id;
+      document.getElementById("classroomCodeInput").value = data.id;
+      document.getElementById("classroomCode").textContent = "Share this classroom ID with learners: " + data.id;
+      await connectClassroomChannel();
+      classroomSetStatus("Classroom is live. Share the ID with learners.");
+    }
+    async function joinLiveClassroom() {
+      if (!STATE.user) return showToast("Please sign in first.");
+      const id = document.getElementById("classroomCodeInput").value.trim();
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) return showToast("Enter a valid classroom ID.");
+      const { data:session, error } = await supabase.from("classroom_sessions").select("id,host_user_id,status").eq("id",id).maybeSingle();
+      if (error || !session || session.status !== "live") return showToast("Classroom not found or no longer live.");
+      const { data:existingMembership, error:membershipLookupError } = await supabase.from("classroom_members").select("role").eq("session_id",id).eq("user_id",STATE.user.id).maybeSingle();
+      if (membershipLookupError) return showToast("Could not verify classroom membership: " + membershipLookupError.message);
+      if (!existingMembership) {
+        const memberRole = session.host_user_id === STATE.user.id ? "teacher" : "learner";
+        const { error:joinError } = await supabase.from("classroom_members").insert({session_id:id,user_id:STATE.user.id,role:memberRole});
+        if (joinError) return showToast("Could not join classroom: " + joinError.message);
+      }
+      classroomSessionId = id;
+      await connectClassroomChannel();
+      classroomSetStatus("Connected to live classroom.");
+    }
+    async function connectClassroomChannel() {
+      if (classroomChannel) await supabase.removeChannel(classroomChannel);
+      const role = isTeacherRole() ? "teacher" : "learner";
+      classroomChannel = supabase.channel("classroom:" + classroomSessionId,{config:{private:true,presence:{key:STATE.user.id}}})
+        .on("broadcast",{event:"signal"},({payload})=>handleClassroomSignal(payload))
+        .on("broadcast",{event:"chat"},({payload})=>appendClassroomChat(payload))
+        .on("broadcast",{event:"board"},({payload})=>applyRemoteBoard(payload))
+        .on("broadcast",{event:"moderation"},({payload})=>handleClassroomModeration(payload))
+        .on("presence",{event:"sync"},renderClassroomPresence)
+        .subscribe(async status=>{
+          if(status==="SUBSCRIBED"){
+            await classroomChannel.track({user_id:STATE.user.id,name:STATE.user.name,role});
+            classroomSetStatus("Connected • " + role);
+            if(classroomLocalStream) await announceClassroomReady();
+          } else if(status==="CHANNEL_ERROR" || status==="TIMED_OUT") classroomSetStatus("Realtime connection failed. Check your connection and try again.");
+        });
+    }
+    function renderClassroomPresence() {
+      if (!classroomChannel) return;
+      const state=classroomChannel.presenceState(), people=Object.values(state).flat();
+      const list=document.getElementById("classroomParticipants");
+      document.getElementById("classroomOnlineCount").textContent=people.length+" online";
+      list.innerHTML="";people.forEach(p=>{const item=document.createElement("span");item.className="inline-flex flex-wrap items-center gap-2 mr-2 mb-2 rounded bg-slate-700 px-2 py-1";item.textContent=(p.name||"Participant")+" · "+(p.role||"learner");list.appendChild(item);if(isTeacherRole()&&p.role!=="teacher"){["mute","camera","remove"].forEach(action=>{const b=document.createElement("button");b.type="button";b.className="text-amber-300 underline ml-2";b.textContent=action==="camera"?"Lock camera":action==="remove"?"Remove":"Mute";b.onclick=()=>{sendClassroomEvent("moderation",{to:p.user_id,action});if(action==="remove"){const peer=classroomPeers[p.user_id];if(peer){peer.close();delete classroomPeers[p.user_id];}document.getElementById("remoteLearner_"+p.user_id)?.remove();}};item.appendChild(b);});}});
+    }
+    function escapeClassroomText(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+    async function sendClassroomEvent(event,payload){if(classroomChannel) await classroomChannel.send({type:"broadcast",event,payload});}
+    function handleClassroomModeration(p){if(!p)return;if(p.action==="camera-all"&&!isTeacherRole()){STATE.studentCamAllowed=!!p.allowed;if(!STATE.studentCamAllowed&&mediaStream){mediaStream.getTracks().forEach(t=>t.stop());mediaStream=null;classroomLocalStream=null;}applyRoleClassroomPermissions();return;}if(p.action==="mute-all"&&!isTeacherRole()){STATE.studentMicMuted=true;if(mediaStream)mediaStream.getAudioTracks().forEach(t=>t.enabled=false);applyRoleClassroomPermissions();return;}if(p.to!==STATE.user.id)return;if(p.action==="mute"){STATE.studentMicMuted=true;if(mediaStream)mediaStream.getAudioTracks().forEach(t=>t.enabled=false);applyRoleClassroomPermissions();}else if(p.action==="camera"){STATE.studentCamAllowed=false;if(mediaStream){mediaStream.getTracks().forEach(t=>t.stop());mediaStream=null;classroomLocalStream=null;}applyRoleClassroomPermissions();}else if(p.action==="remove"){leaveLiveClassroom();showToast("The teacher removed you from this classroom.");}}
+    function appendClassroomChat(p){const box=document.getElementById("classroomChatMessages");if(!box)return;const line=document.createElement("div");line.textContent=(p.name||"Participant")+": "+p.text;box.appendChild(line);box.scrollTop=box.scrollHeight;}
+    async function sendClassroomChat(){const input=document.getElementById("classroomChatInput"),text=input.value.trim();if(!text||!classroomChannel)return;await sendClassroomEvent("chat",{name:STATE.user.name,text:text.slice(0,500)});appendClassroomChat({name:"You",text});input.value="";}
+    function applyRemoteBoard(p){const c=document.getElementById("whiteboard");if(!c)return;const x=c.getContext("2d");if(p.clear){x.clearRect(0,0,c.width,c.height);return;}if(p.from===STATE.user.id)return;x.save();x.globalCompositeOperation=p.tool==="eraser"?"destination-out":"source-over";x.strokeStyle=p.color||"#059669";x.lineWidth=p.width||2;x.lineCap="round";x.beginPath();x.moveTo(p.x1*c.width,p.y1*c.height);x.lineTo(p.x2*c.width,p.y2*c.height);x.stroke();x.restore();}
+    function wireSharedWhiteboard(){const c=document.getElementById("whiteboard");if(!c||c.dataset.sharedBound)return;c.dataset.sharedBound="1";const point=e=>{const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};};c.addEventListener("pointerdown",e=>{if(!classroomChannel)return;classroomDrawing=true;classroomLastPoint=point(e);});c.addEventListener("pointermove",e=>{if(!classroomDrawing||!classroomChannel)return;const p=point(e),a=classroomLastPoint;sendClassroomEvent("board",{from:STATE.user.id,x1:a.x,y1:a.y,x2:p.x,y2:p.y,color:c.getContext("2d").strokeStyle,width:c.getContext("2d").lineWidth,tool:boardTool});classroomLastPoint=p;});window.addEventListener("pointerup",()=>{classroomDrawing=false;});}
+    async function announceClassroomReady(){if(!classroomChannel||!classroomLocalStream)return;await sendClassroomEvent("signal",{type:"ready",from:STATE.user.id,role:isTeacherRole()?"teacher":"learner"});}
+    async function makeClassroomPeer(remoteId,initiator){if(classroomPeers[remoteId])return classroomPeers[remoteId];const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});classroomPeers[remoteId]=pc;classroomLocalStream?.getTracks().forEach(t=>pc.addTrack(t,classroomLocalStream));pc.onicecandidate=e=>{if(e.candidate)sendClassroomEvent("signal",{type:"ice",to:remoteId,from:STATE.user.id,candidate:e.candidate});};pc.ontrack=e=>{if(isTeacherRole()){const grid=document.getElementById("learnerVideoGrid");if(!grid)return;let tile=document.getElementById("remoteLearner_"+remoteId);if(!tile){tile=document.createElement("div");tile.id="remoteLearner_"+remoteId;tile.className="relative rounded-lg bg-slate-900 border border-blue-500/40 min-h-36 overflow-hidden";const v=document.createElement("video");v.autoplay=true;v.playsInline=true;v.className="w-full h-36 object-cover";const tag=document.createElement("span");tag.className="absolute bottom-1 left-1 text-[10px] bg-black/70 text-white px-2 py-1 rounded";tag.textContent="LEARNER · "+remoteId.slice(0,6);tile.append(v,tag);grid.appendChild(tile);}tile.querySelector("video").srcObject=e.streams[0];}else{const video=document.getElementById("teacherVideo");if(video){video.srcObject=e.streams[0];document.getElementById("teacherVideoPlaceholder")?.classList.add("hidden");}}};if(initiator){const offer=await pc.createOffer();await pc.setLocalDescription(offer);await sendClassroomEvent("signal",{type:"offer",to:remoteId,from:STATE.user.id,description:pc.localDescription});}return pc;}
+    async function handleClassroomSignal(p){
+      if(!p||p.from===STATE.user.id)return;
+      if(p.type==="ready"){
+        // Re-negotiate when either camera becomes ready, regardless of which participant started first.
+        if(isTeacherRole()&&p.role==="learner"&&classroomLocalStream){
+          await makeClassroomPeer(p.from,true);
+        } else if(!isTeacherRole()&&p.role==="teacher"&&classroomLocalStream){
+          await announceClassroomReady();
+        }
+        return;
+      }
+      if(p.to&&p.to!==STATE.user.id)return;
+      if(p.type==="offer"&&!isTeacherRole()){
+        const pc=await makeClassroomPeer(p.from,false);
+        await pc.setRemoteDescription(p.description);
+        const answer=await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        await sendClassroomEvent("signal",{type:"answer",to:p.from,from:STATE.user.id,description:pc.localDescription});
+      } else if(p.type==="answer"&&classroomPeers[p.from]){
+        await classroomPeers[p.from].setRemoteDescription(p.description);
+      } else if(p.type==="ice"&&classroomPeers[p.from]){
+        try{await classroomPeers[p.from].addIceCandidate(p.candidate);}catch(e){console.warn("ICE candidate",e);}
+      }
+    }
+    async function leaveLiveClassroom(){if(classroomChannel)await supabase.removeChannel(classroomChannel);classroomChannel=null;Object.values(classroomPeers).forEach(p=>p.close());classroomPeers={};if(classroomSessionId&&STATE.user)await supabase.from("classroom_members").delete().eq("session_id",classroomSessionId).eq("user_id",STATE.user.id);classroomSessionId=null;document.getElementById("classroomOnlineCount").textContent="0 online";document.getElementById("classroomParticipants").textContent="No active classroom.";classroomSetStatus("You have left the classroom.");}
     function isTeacherRole() {
       return !!(STATE.user && (STATE.user.accessRole === "teacher" || STATE.user.accessRole === "admin"));
     }
@@ -1038,6 +1158,7 @@
     function toggleStudentCamLock() {
       if (!isTeacherRole()) return;
       STATE.studentCamAllowed = !STATE.studentCamAllowed;
+      sendClassroomEvent("moderation",{action:"camera-all",allowed:STATE.studentCamAllowed});
       applyRoleClassroomPermissions();
       showToast(STATE.studentCamAllowed ? "Student participation cameras enabled." : "Student cameras locked by Teacher.");
     }
@@ -1045,6 +1166,7 @@
     function muteAllStudents() {
       if (!isTeacherRole()) return;
       STATE.studentMicMuted = true;
+      sendClassroomEvent("moderation",{action:"mute-all"});
       showToast("All student microphones muted for lecture mode.");
     }
 
@@ -1730,6 +1852,12 @@
       if (mediaStream) {
         mediaStream.getTracks().forEach(t => t.stop());
         mediaStream = null;
+        classroomLocalStream = null;
+        const localTile = document.getElementById(teacher ? "teacherVideo" : "learnerVideo");
+        if (localTile) {
+          localTile.srcObject = null;
+          document.getElementById(teacher ? "teacherVideoPlaceholder" : "learnerVideoPlaceholder")?.classList.remove("hidden");
+        }
         video.classList.add("hidden");
         ph.classList.remove("hidden");
         applyRoleClassroomPermissions();
@@ -1738,12 +1866,17 @@
       try {
         // Teachers request full video + live audio; students join with camera video and muted mic by default
         mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: teacher ? true : !STATE.studentMicMuted });
-        if (!teacher) {
-          mediaStream.getAudioTracks().forEach(t => { t.enabled = !STATE.studentMicMuted; });
+        if (!teacher) mediaStream.getAudioTracks().forEach(t => { t.enabled = !STATE.studentMicMuted; });
+        classroomLocalStream = mediaStream;
+        const localTile = document.getElementById(teacher ? "teacherVideo" : "learnerVideo");
+        if (localTile) {
+          localTile.srcObject = mediaStream;
+          document.getElementById(teacher ? "teacherVideoPlaceholder" : "learnerVideoPlaceholder").classList.add("hidden");
         }
         video.srcObject = mediaStream;
         video.classList.remove("hidden");
         ph.classList.add("hidden");
+        if (classroomChannel) await announceClassroomReady();
         applyRoleClassroomPermissions();
         showToast(teacher ? "Teacher broadcast camera & mic live." : "Joined class with student camera (mic muted).");
       } catch (e) {
@@ -1918,14 +2051,18 @@
       window.addEventListener("pointerup", () => { drawing = false; });
     }
 
+    let boardTool = "pen";
+    function setBoardEraser(){boardTool="eraser";const c=document.getElementById("whiteboard");if(c){const x=c.getContext("2d");x.globalCompositeOperation="destination-out";x.lineWidth=24;}showToast("Whiteboard eraser selected.");}
     function setBoardColor(hex) {
+      boardTool = "pen";
       const canvas = document.getElementById("whiteboard");
-      if (canvas) canvas.getContext("2d").strokeStyle = hex;
+      if (canvas) {const ctx=canvas.getContext("2d");ctx.globalCompositeOperation="source-over";ctx.strokeStyle=hex;ctx.lineWidth=2.5;}
     }
 
     function clearBoard() {
       const canvas = document.getElementById("whiteboard");
       if (canvas) canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+      if (classroomChannel) sendClassroomEvent("board", {clear:true,from:STATE.user.id});
     }
 
     window.addEventListener("DOMContentLoaded", () => {
@@ -1936,6 +2073,7 @@
       renderAssessments();
       renderBookings();
       initWhiteboard();
+      wireSharedWhiteboard();
       renderChemLab();
       applyRoleClassroomPermissions();
 
