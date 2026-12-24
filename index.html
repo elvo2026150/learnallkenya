@@ -1848,6 +1848,11 @@
         mediaStream.getTracks().forEach(t => t.stop());
         mediaStream = null;
         classroomLocalStream = null;
+        const localTile = document.getElementById(teacher ? "teacherVideo" : "learnerVideo");
+        if (localTile) {
+          localTile.srcObject = null;
+          document.getElementById(teacher ? "teacherVideoPlaceholder" : "learnerVideoPlaceholder")?.classList.remove("hidden");
+        }
         video.classList.add("hidden");
         ph.classList.remove("hidden");
         applyRoleClassroomPermissions();
